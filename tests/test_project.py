@@ -1,0 +1,164 @@
+"""Sanity checks for the shared helpers. Run with `python -m pytest tests` (a few seconds).
+
+Modeled on the CS1840 deadly-triad pset's test_triad.py: passing these means the pieces are wired up
+correctly, not that the experiments are right.
+"""
+import itertools
+import os
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from buffers import ReplayBuffer
+from evaluate import discounted_returns, evaluate
+from utils import ENVIRONMENTS, get_base_parser, get_dims, get_run_dir, linear_schedule, make_env, set_seed
+
+
+def parse(*argv):
+    return get_base_parser("test").parse_args(list(argv))
+
+
+# ---------------------------------------------------------------- evaluation / Q-bias
+def test_discounted_returns_known_episode():
+    # reward 1 on the last of three steps: G = [gamma^2, gamma, 1]
+    assert np.allclose(discounted_returns([0, 0, 1], 0.9), [0.81, 0.9, 1.0])
+    assert np.allclose(discounted_returns([1, 1], 0.5), [1.5, 1.0])
+    assert len(discounted_returns([], 0.99)) == 0
+
+
+def test_evaluate_is_reproducible():
+    args = parse("--env", "seaquest")
+    env, action_set = make_env(args)
+    channels, n_actions = get_dims(args)
+    torch.manual_seed(0)
+    q_net = nn.Sequential(nn.Flatten(), nn.Linear(channels * 100, n_actions))
+    results = []
+    for _ in range(2):
+        set_seed(1, env)
+        results.append(evaluate(env, action_set, q_net, gamma=0.99, num_trajectories=3))
+    assert results[0] == results[1]
+    assert results[0]["num_episodes"] == 3
+
+
+def test_cut_off_episodes_are_excluded():
+    # episodes cut off after 5 steps have no complete return and contribute no states to the bias
+    args = parse("--env", "breakout")
+    env, action_set = make_env(args)
+    channels, n_actions = get_dims(args)
+    q_net = nn.Sequential(nn.Flatten(), nn.Linear(channels * 100, n_actions))
+    set_seed(0, env)
+    res = evaluate(env, action_set, q_net, gamma=0.99, num_trajectories=2, max_steps=5)
+    assert res["num_episodes"] == 0 and res["num_states"] == 0 and np.isnan(res["q_bias"])
+
+
+# ---------------------------------------------------------------- exploration schedule
+def test_linear_schedule():
+    assert linear_schedule(1.0, 0.05, 100, 0) == 1.0
+    assert np.isclose(linear_schedule(1.0, 0.05, 100, 50), 0.525)
+    assert np.isclose(linear_schedule(1.0, 0.05, 100, 100), 0.05)
+    assert linear_schedule(1.0, 0.05, 100, 10_000) == 0.05  # stays at the floor
+
+
+# ---------------------------------------------------------------- replay buffer
+def test_buffer_wraps_around_and_samples_stored_data():
+    rb = ReplayBuffer(buffer_size=4, obs_shape=(2, 10, 10))
+    for i in range(6):  # 6 adds into 4 slots: transitions 0 and 1 are overwritten
+        obs = np.full((2, 10, 10), i, dtype=np.uint8)
+        rb.add(obs, obs + 1, action=i % 3, reward=float(i), done=(i == 5))
+    assert rb.size() == 4
+    assert sorted(rb.rewards.tolist()) == [2.0, 3.0, 4.0, 5.0]
+
+    batch = rb.sample(64)
+    assert batch.observations.shape == (64, 2, 10, 10)
+    assert batch.actions.shape == (64, 1) and batch.actions.dtype == torch.int64
+    assert batch.rewards.shape == batch.dones.shape == (64, 1)
+    # each sampled transition is internally consistent: next_obs = obs + 1, reward = obs value
+    assert torch.equal(batch.next_observations, batch.observations + 1)
+    assert torch.equal(batch.rewards[:, 0], batch.observations[:, 0, 0, 0].float())
+
+
+def test_buffer_only_samples_filled_slots():
+    rb = ReplayBuffer(buffer_size=100, obs_shape=(1, 10, 10))
+    for i in range(3):
+        rb.add(np.zeros((1, 10, 10)), np.zeros((1, 10, 10)), 0, float(i + 1), False)
+    assert set(rb.sample(200).rewards[:, 0].tolist()) <= {1.0, 2.0, 3.0}  # never an empty (0.0) slot
+
+
+# ---------------------------------------------------------------- setup
+def test_minimal_action_sets():
+    # the action-redundancy ablation relies on these sizes (all games have 6 actions in total)
+    expected = {"breakout": 3, "asterix": 5, "seaquest": 6}
+    for env_name, n in expected.items():
+        assert get_dims(parse("--env", env_name, "--minimal_actions"))[1] == n
+        assert get_dims(parse("--env", env_name))[1] == 6
+
+
+def test_every_run_gets_its_own_directory():
+    dirs = set()
+    for env_name, double, dueling, minimal, seed in itertools.product(
+            ENVIRONMENTS, [0, 1], [0, 1], [0, 1], range(5)):
+        flags = ["--env", env_name, "--seed", str(seed)]
+        flags += ["--double"] * double + ["--dueling"] * dueling + ["--minimal_actions"] * minimal
+        dirs.add(get_run_dir(parse(*flags)))
+    assert len(dirs) == len(ENVIRONMENTS) * 2 * 2 * 2 * 5
+
+
+# ---------------------------------------------------------------- DQN variants
+def test_dueling_head_mean_q_is_value():
+    # Q = V + A - mean(A)  =>  the mean of Q over actions equals V
+    from dqn import QNetwork
+    net = QNetwork(in_channels=4, n_actions=6, dueling=True)
+    x = torch.rand(8, 4, 10, 10).round()
+    with torch.no_grad():
+        q = net(x)
+        v = net.value(net.trunk(x))[:, 0]
+    assert q.shape == (8, 6)
+    assert torch.allclose(q.mean(dim=1), v, atol=1e-6)
+
+
+def test_vanilla_and_dueling_have_similar_size():
+    from dqn import QNetwork
+    count = lambda m: sum(p.numel() for p in m.parameters())
+    vanilla, dueling = QNetwork(4, 6, dueling=False), QNetwork(4, 6, dueling=True)
+    assert count(dueling) - count(vanilla) == 85  # only the extra V(s) output: 84 weights + 1 bias
+
+
+def test_double_target_equals_vanilla_when_networks_agree():
+    # if the online and target nets are identical, "online selects, target evaluates" = plain max
+    from dqn import QNetwork, td_target
+    net = QNetwork(4, 6)
+    s2, r, d = torch.rand(16, 4, 10, 10), torch.rand(16, 1), (torch.rand(16, 1) < 0.2).float()
+    assert torch.allclose(td_target(net, net, r, s2, d, 0.99, double=False),
+                          td_target(net, net, r, s2, d, 0.99, double=True))
+
+
+def test_double_target_never_exceeds_vanilla():
+    # Q_target(s', argmax Q_online) <= max_a Q_target(s', a), so the Double target is never larger
+    from dqn import QNetwork, td_target
+    online, target = QNetwork(4, 6), QNetwork(4, 6)
+    s2, r, d = torch.rand(64, 4, 10, 10), torch.zeros(64, 1), torch.zeros(64, 1)
+    y_vanilla = td_target(online, target, r, s2, d, 0.99, double=False)
+    y_double = td_target(online, target, r, s2, d, 0.99, double=True)
+    assert torch.all(y_double <= y_vanilla + 1e-6)
+
+
+def test_terminal_states_are_not_bootstrapped():
+    from dqn import QNetwork, td_target
+    net = QNetwork(4, 6)
+    r = torch.tensor([[1.0], [0.5]])
+    y = td_target(net, net, r, torch.rand(2, 4, 10, 10), torch.ones(2, 1), 0.99, double=True)
+    assert torch.allclose(y, r.flatten())
+
+
+def test_short_training_run_writes_results_and_is_reproducible(tmp_path):
+    from dqn import get_args, train
+    flags = ["--env", "breakout", "--double", "--dueling", "--total_timesteps", "3000", "--learning_starts", "500",
+             "--eval_frequency", "1500", "--eval_episodes", "2", "--quiet"]
+    rewards = []
+    for out in ("a", "b"):
+        run_dir = train(get_args(flags + ["--results_dir", str(tmp_path / out)]))
+        for name in ("config.json", "episodes.csv", "train.csv", "eval.csv", "q_net.pt", "DONE"):
+            assert os.path.exists(os.path.join(run_dir, name)), name
+        rewards.append(open(os.path.join(run_dir, "episodes.csv")).read())
+    assert rewards[0] == rewards[1]  # same seed -> identical training episodes
