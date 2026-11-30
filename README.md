@@ -40,11 +40,43 @@ Useful options:
 | `--env {breakout,asterix,seaquest}` | MinAtar game |
 | `--seed N` | random seed (same seed → identical run) |
 | `--minimal_actions` | use the game's minimal action set (Breakout 3, Asterix 5, Seaquest 6) instead of all 6 |
-| `--total_timesteps N` | training length in environment steps (default 200k) |
+| `--total_timesteps N` | training length in environment steps (default 1M) |
 | `--results_dir DIR` | where runs are saved (default `./results`) |
 | `--quiet` | print less |
 
 `python dqn.py --help` lists every hyperparameter.
+
+### Running the full experiment grid
+
+`run_grid.py` runs many configurations in parallel, one per CPU core. Runs that already finished are skipped, so an interrupted grid can be restarted with the same command. Extra options (like `--total_timesteps`) are passed through to `dqn.py`.
+
+```bash
+python run_grid.py --grid main --dry-run                       # list the 60 runs: 4 variants x 3 games x 5 seeds
+python run_grid.py --grid main --workers 8                     # run them (set --workers to the number of cores)
+python run_grid.py --grid actions --workers 8                  # 20 runs: Breakout with the minimal action set
+python run_grid.py --grid pilot --workers 2                    # 6 quick runs to check everything learns
+```
+
+To split a grid across machines, give each machine a different shard, then commit each machine's `results/` folder:
+
+```bash
+python run_grid.py --grid main --workers 8 --shard 0/3         # machine A  (B uses 1/3, C uses 2/3)
+```
+
+On a remote machine (e.g. Open OnDemand), start it in the background so it keeps running after you close the tab:
+
+```bash
+nohup python run_grid.py --grid main --workers $(nproc) > grid.log 2>&1 &
+tail -f grid.log                                               # watch progress (Ctrl-C stops watching, not the runs)
+```
+
+### Making the figures
+
+```bash
+python make_figures.py                                         # reads ./results, writes ./figures
+```
+
+This produces `learning_curves.png`, `eval_return.png`, `q_bias.png`, `final_return.png`, `auc.png`, `action_ablation.png` (once both Breakout action sets have runs) and `summary.csv`. It only uses finished runs, so it can be re-run while experiments are still going.
 
 ## Output
 
@@ -64,7 +96,7 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 - **Only the two flags differ between variants.** Same network trunk, hyperparameters, and training budget.
   - `--double`: the online network picks the next action and the target network scores it, instead of the target network doing both. Taking a max over noisy estimates is biased upward; decoupling selection from evaluation reduces that bias.
   - `--dueling`: the last layer is split into a state value V(s) and advantages A(s, a), with Q = V + A − mean(A). V is updated on every step regardless of which action was taken, which should help when many actions have similar values. It adds only 85 parameters.
-- **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
+- **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training (100k steps), 1M steps per run, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
 - **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. Episodes that get cut off are excluded so their incomplete returns don't fake overestimation.
 - **Action redundancy.** MinAtar exposes 6 actions in every game, but Breakout only needs 3 and Asterix 5; Seaquest uses all 6, so it serves as a control.
 - **Planned grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds).
@@ -78,7 +110,9 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 | `evaluate.py` | evaluation episodes and the overestimation-bias measurement |
 | `buffers.py` | replay memory |
 | `utils.py` | command-line options, seeding, run folders, MinAtar setup, ε schedule |
-| `plotting.py` | learning-curve plots: mean over seeds with 95% CI, one line per variant |
+| `run_grid.py` | runs a grid of experiments in parallel; resumable and splittable across machines |
+| `make_figures.py` | turns finished runs into every figure and `summary.csv` |
+| `plotting.py` | plot helpers: mean over seeds with 95% CI, one line per variant; bar charts |
 | `tests/` | sanity checks (`python -m pytest tests`) |
 
 ## Status
@@ -86,8 +120,8 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 - [x] Training pipeline with `--double` / `--dueling` / `--minimal_actions`
 - [x] Evaluation with overestimation-bias measurement
 - [x] Sanity tests
-- [ ] Script to launch the full grid in parallel
-- [ ] Script to produce all figures and the summary table
+- [x] Script to launch the full grid in parallel
+- [x] Script to produce all figures and the summary table
 - [ ] Pilot run, then full experiments
 - [ ] Slides
 

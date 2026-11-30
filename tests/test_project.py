@@ -162,3 +162,21 @@ def test_short_training_run_writes_results_and_is_reproducible(tmp_path):
             assert os.path.exists(os.path.join(run_dir, name)), name
         rewards.append(open(os.path.join(run_dir, "episodes.csv")).read())
     assert rewards[0] == rewards[1]  # same seed -> identical training episodes
+
+
+# ---------------------------------------------------------------- analysis
+def test_binned_returns():
+    import pandas as pd
+    from make_figures import binned_returns
+    episodes = pd.DataFrame({"step": [10, 20, 60, 90], "return": [1.0, 3.0, 5.0, 7.0]})
+    x, y = binned_returns(episodes, total_steps=100, n_bins=4)  # windows [0,25) [25,50) [50,75) [75,100]
+    assert np.allclose(x, [25, 50, 75, 100])
+    assert np.allclose(y, [2.0, 2.0, 5.0, 7.0])  # the empty window repeats the previous value
+
+
+def test_grid_sizes():
+    from run_grid import build_runs
+    assert len(build_runs("main", "r", [])) == 60
+    assert len(build_runs("actions", "r", [])) == 20
+    dirs = [d for d, _ in build_runs("main", "r", []) + build_runs("actions", "r", [])]
+    assert len(set(dirs)) == 80  # no two runs share a folder

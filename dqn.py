@@ -177,7 +177,7 @@ def train(args):
 def get_args(argv=None):
     parser = get_base_parser("DQN / Double / Dueling / Double+Dueling on MinAtar")
     # hyperparameters: the CS1840 DQN pset's MinAtar settings
-    parser.add_argument("--total_timesteps", type=int, default=200_000, help="environment steps per run")
+    parser.add_argument("--total_timesteps", type=int, default=1_000_000, help="environment steps per run")
     parser.add_argument("--learning_rate", type=float, default=2.5e-4)
     parser.add_argument("--buffer_size", type=int, default=100_000, help="replay memory size")
     parser.add_argument("--gamma", type=float, default=0.99, help="discount factor")
