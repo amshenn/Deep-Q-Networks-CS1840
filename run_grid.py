@@ -9,6 +9,8 @@ the same command. A grid can be split across machines with --shard.
 
 Any extra options are passed through to dqn.py, e.g. --total_timesteps 1000000.
 """
+from __future__ import annotations  # type hints work on older Pythons
+
 import argparse
 import itertools
 import os

@@ -24,6 +24,8 @@
 # The above copyright notice and this permission notice shall be included in all
 # copies or substantial portions of the Software.
 
+from __future__ import annotations  # CS1840 project: lets the `X | Y` type hints work on Python < 3.10
+
 from typing import NamedTuple
 
 import numpy as np
