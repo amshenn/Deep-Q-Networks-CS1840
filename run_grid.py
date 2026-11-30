@@ -47,8 +47,10 @@ def launch(run):
     run_dir, cmd = run
     os.makedirs(run_dir, exist_ok=True)
     start = time.time()
+    # one math-library thread per run, so N parallel runs don't fight over the cores
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     with open(os.path.join(run_dir, "log.txt"), "w") as log:
-        code = subprocess.call(cmd, stdout=log, stderr=subprocess.STDOUT)
+        code = subprocess.call(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
     status = "ok  " if code == 0 else f"FAILED (exit {code}, see log.txt)"
     print(f"{status} {run_dir}  [{(time.time() - start) / 60:.1f} min]", flush=True)
     return code

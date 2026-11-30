@@ -1,6 +1,7 @@
 torch>=2.0
 numpy
 scipy
+pandas
 matplotlib
 minatar==1.0.15
 pytest
