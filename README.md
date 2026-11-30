@@ -1,2 +1,100 @@
 # cs1840-final-project-dqn
+
 Comparing vanilla, Double, Dueling, and Double+Dueling DQN on MinAtar: sample efficiency, overestimation bias, stability, and final performance. CS1840 (Harvard) final project.
+
+## Research question
+
+How do two modifications of DQN, the Double DQN target and the Dueling network architecture, affect sample efficiency, value-overestimation bias, training stability, and final performance?
+
+**Hypotheses**
+1. Double DQN reduces value overestimation.
+2. Dueling DQN improves sample efficiency.
+3. Dueling helps more when many actions are redundant (full vs. minimal action set).
+4. Double and Dueling are complementary when combined.
+
+## Setup
+
+```bash
+git clone https://github.com/michelarab/cs1840-final-project-dqn.git
+cd cs1840-final-project-dqn
+python3 -m venv .venv && source .venv/bin/activate     # optional
+pip install -r requirements.txt
+python -m pytest tests                                 # sanity checks, ~15 s
+```
+
+The network is small, so a GPU doesn't help. A run takes about 5 minutes per 1M environment steps on one CPU core; run several in parallel, one per core.
+
+## Running
+
+```bash
+python dqn.py --env breakout                       # vanilla DQN
+python dqn.py --env breakout --double              # Double DQN
+python dqn.py --env breakout --dueling             # Dueling DQN
+python dqn.py --env breakout --double --dueling    # Double + Dueling
+```
+
+Useful options:
+
+| Option | Meaning |
+|---|---|
+| `--env {breakout,asterix,seaquest}` | MinAtar game |
+| `--seed N` | random seed (same seed → identical run) |
+| `--minimal_actions` | use the game's minimal action set (Breakout 3, Asterix 5, Seaquest 6) instead of all 6 |
+| `--total_timesteps N` | training length in environment steps (default 200k) |
+| `--results_dir DIR` | where runs are saved (default `./results`) |
+| `--quiet` | print less |
+
+`python dqn.py --help` lists every hyperparameter.
+
+## Output
+
+Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`, for example `results/breakout_full/double_dueling/seed3/`:
+
+| File | Contents |
+|---|---|
+| `config.json` | every setting used, for reproducibility |
+| `episodes.csv` | return and length of each training episode |
+| `train.csv` | TD loss, mean Q, ε and speed, every 1k steps |
+| `eval.csv` | evaluation return and overestimation bias, every 20k steps |
+| `q_net.pt` | final network weights (not committed to git) |
+| `DONE` | written when the run finishes |
+
+## Experimental design
+
+- **Only the two flags differ between variants.** Same network trunk, hyperparameters, and training budget.
+  - `--double`: the online network picks the next action and the target network scores it, instead of the target network doing both. Taking a max over noisy estimates is biased upward; decoupling selection from evaluation reduces that bias.
+  - `--dueling`: the last layer is split into a state value V(s) and advantages A(s, a), with Q = V + A − mean(A). V is updated on every step regardless of which action was taken, which should help when many actions have similar values. It adds only 85 parameters.
+- **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
+- **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. Episodes that get cut off are excluded so their incomplete returns don't fake overestimation.
+- **Action redundancy.** MinAtar exposes 6 actions in every game, but Breakout only needs 3 and Asterix 5; Seaquest uses all 6, so it serves as a control.
+- **Planned grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds).
+- **Metrics.** Learning curves (mean ± 95% CI over seeds), area under the curve (sample efficiency), final return, spread across seeds (stability), and Q-bias over training.
+
+## Code layout
+
+| File | Purpose |
+|---|---|
+| `dqn.py` | network (with optional dueling head), Double/vanilla TD target, training loop |
+| `evaluate.py` | evaluation episodes and the overestimation-bias measurement |
+| `buffers.py` | replay memory |
+| `utils.py` | command-line options, seeding, run folders, MinAtar setup, ε schedule |
+| `plotting.py` | learning-curve plots: mean over seeds with 95% CI, one line per variant |
+| `tests/` | sanity checks (`python -m pytest tests`) |
+
+## Status
+
+- [x] Training pipeline with `--double` / `--dueling` / `--minimal_actions`
+- [x] Evaluation with overestimation-bias measurement
+- [x] Sanity tests
+- [ ] Script to launch the full grid in parallel
+- [ ] Script to produce all figures and the summary table
+- [ ] Pilot run, then full experiments
+- [ ] Slides
+
+## Credits and references
+
+- Training code adapted from [CleanRL](https://github.com/vwxyzjn/cleanrl) (MIT License), as provided in the CS1840 DQN pset; the replay buffer is CleanRL's (originally from Stable-Baselines3, MIT License).
+- Mnih et al. (2015), *Human-level control through deep reinforcement learning*.
+- van Hasselt, Guez & Silver (2016), *Deep Reinforcement Learning with Double Q-learning*.
+- Wang et al. (2016), *Dueling Network Architectures for Deep Reinforcement Learning*.
+- Young & Tian (2019), *MinAtar: An Atari-Inspired Testbed for Thorough and Reproducible Reinforcement Learning Experiments*.
