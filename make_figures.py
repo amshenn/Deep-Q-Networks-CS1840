@@ -72,7 +72,8 @@ def summarize(runs, n_bins, final_frac):
             curves[(setting, variant)] = dict(x=x, train=train, eval_x=np.array(eval_steps), eval=eval_ret, q_bias=q_bias)
 
             auc = train.mean(axis=1)  # mean training return over the whole run = normalized area under the curve
-            final = np.array([r["episodes"].query("step >= @steps * (1 - @final_frac)")["return"].mean() for r in rs])
+            cutoff = steps * (1 - final_frac)  # final return: episodes finishing in the last final_frac of training
+            final = np.array([r["episodes"].loc[r["episodes"]["step"] >= cutoff, "return"].mean() for r in rs])
             last_eval = eval_ret[:, -1]
             last_bias = q_bias[:, -1]
             mean_bias = np.nanmean(q_bias, axis=1)
