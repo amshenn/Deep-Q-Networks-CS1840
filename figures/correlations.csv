@@ -1,0 +1,36 @@
+analysis,scope,comparison,x_metric,y_metric,n,pearson_r,spearman_r
+run_level,asterix_full,all variants,q_bias_mean,auc,20,0.693895,0.742857
+run_level,asterix_full,all variants,q_bias_mean,final_return,20,0.632177,0.778947
+run_level,asterix_full,all variants,auc,final_return,20,0.982676,0.920301
+run_level,breakout_full,all variants,q_bias_mean,auc,20,0.077885,0.055639
+run_level,breakout_full,all variants,q_bias_mean,final_return,20,0.212884,0.216541
+run_level,breakout_full,all variants,auc,final_return,20,0.545722,0.514286
+run_level,breakout_minimal,all variants,q_bias_mean,auc,20,-0.179162,-0.168421
+run_level,breakout_minimal,all variants,q_bias_mean,final_return,20,-0.229025,-0.219549
+run_level,breakout_minimal,all variants,auc,final_return,20,0.899454,0.836090
+run_level,seaquest_full,all variants,q_bias_mean,auc,20,0.281885,0.359398
+run_level,seaquest_full,all variants,q_bias_mean,final_return,20,0.261260,0.345865
+run_level,seaquest_full,all variants,auc,final_return,20,0.983543,0.951880
+run_level,pooled_within_setting_z,all variants,q_bias_mean,auc,80,0.218626,0.228481
+run_level,pooled_within_setting_z,all variants,q_bias_mean,final_return,80,0.219324,0.245312
+run_level,pooled_within_setting_z,all variants,auc,final_return,80,0.852849,0.777520
+paired_double_effect,asterix_full,Double - DQN,bias_reduction,auc_change,5,-0.467597,-0.200000
+paired_double_effect,asterix_full,Double - DQN,bias_reduction,final_return_change,5,-0.373137,-0.100000
+paired_double_effect,breakout_full,Double - DQN,bias_reduction,auc_change,5,-0.906621,-0.900000
+paired_double_effect,breakout_full,Double - DQN,bias_reduction,final_return_change,5,-0.406886,-0.400000
+paired_double_effect,breakout_minimal,Double - DQN,bias_reduction,auc_change,5,-0.497955,-0.800000
+paired_double_effect,breakout_minimal,Double - DQN,bias_reduction,final_return_change,5,-0.413839,-0.500000
+paired_double_effect,seaquest_full,Double - DQN,bias_reduction,auc_change,5,-0.014118,-0.100000
+paired_double_effect,seaquest_full,Double - DQN,bias_reduction,final_return_change,5,0.111897,-0.100000
+paired_double_effect,pooled_within_setting_z,Double - DQN,bias_reduction,auc_change,20,-0.471573,-0.455639
+paired_double_effect,pooled_within_setting_z,Double - DQN,bias_reduction,final_return_change,20,-0.270491,-0.308271
+paired_double_effect,asterix_full,Double+Dueling - Dueling,bias_reduction,auc_change,5,-0.529754,-0.400000
+paired_double_effect,asterix_full,Double+Dueling - Dueling,bias_reduction,final_return_change,5,0.104371,-0.100000
+paired_double_effect,breakout_full,Double+Dueling - Dueling,bias_reduction,auc_change,5,-0.323525,-0.300000
+paired_double_effect,breakout_full,Double+Dueling - Dueling,bias_reduction,final_return_change,5,-0.028193,0.500000
+paired_double_effect,breakout_minimal,Double+Dueling - Dueling,bias_reduction,auc_change,5,0.026861,-0.300000
+paired_double_effect,breakout_minimal,Double+Dueling - Dueling,bias_reduction,final_return_change,5,-0.087882,-0.500000
+paired_double_effect,seaquest_full,Double+Dueling - Dueling,bias_reduction,auc_change,5,-0.327660,-0.600000
+paired_double_effect,seaquest_full,Double+Dueling - Dueling,bias_reduction,final_return_change,5,-0.181581,-0.700000
+paired_double_effect,pooled_within_setting_z,Double+Dueling - Dueling,bias_reduction,auc_change,20,-0.288519,-0.431579
+paired_double_effect,pooled_within_setting_z,Double+Dueling - Dueling,bias_reduction,final_return_change,20,-0.048321,-0.215038

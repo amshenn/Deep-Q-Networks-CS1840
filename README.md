@@ -7,10 +7,22 @@ Comparing vanilla, Double, Dueling, and Double+Dueling DQN on MinAtar: sample ef
 How do two modifications of DQN, the Double DQN target and the Dueling network architecture, affect sample efficiency, value-overestimation bias, training stability, and final performance?
 
 **Hypotheses**
+
 1. Double DQN reduces value overestimation.
 2. Dueling DQN improves sample efficiency.
 3. Dueling helps more when many actions are redundant (full vs. minimal action set).
 4. Double and Dueling are complementary when combined.
+
+## What we found
+
+We completed all 80 planned runs: four algorithms, three games, five seeds, plus the Breakout action-set ablation.
+
+- **Double DQN clearly reduced measured Q-bias.** It lowered bias in 39 of 40 matched-seed comparisons, but the lower bias did not consistently improve return.
+- **Dueling DQN did not consistently learn faster.** It was roughly tied on Breakout and worse late in training on Asterix and Seaquest.
+- **The action-redundancy hypothesis was inconclusive.** Using all six Breakout actions did not reveal a clear Dueling advantage over the minimal three-action set.
+- **Double+Dueling was not consistently the best variant.** It did well on minimal-action Breakout, but underperformed on Asterix and Seaquest.
+
+The performance comparisons use only five seeds, so we treat small differences as suggestive rather than definitive. See [RESULTS.md](RESULTS.md) for the short interpretation and recommended presentation figures.
 
 ## Setup
 
@@ -76,7 +88,7 @@ tail -f grid.log                                               # watch progress 
 python make_figures.py                                         # reads ./results, writes ./figures
 ```
 
-This produces `learning_curves.png`, `eval_return.png`, `q_bias.png`, `final_return.png`, `auc.png`, `action_ablation.png` (once both Breakout action sets have runs) and `summary.csv`. It only uses finished runs, so it can be re-run while experiments are still going.
+This reproduces the main figures and the supporting analysis under `figures/`. For a short presentation, start with `learning_curves.png`, `paired_q_bias.png`, and `action_ablation.png`. The other plots and CSVs are supporting diagnostics. See [RESULTS.md](RESULTS.md) for captions and a guide to what is worth presenting.
 
 ## Output
 
@@ -97,9 +109,9 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
   - `--double`: the online network picks the next action and the target network scores it, instead of the target network doing both. Taking a max over noisy estimates is biased upward; decoupling selection from evaluation reduces that bias.
   - `--dueling`: the last layer is split into a state value V(s) and advantages A(s, a), with Q = V + A − mean(A). V is updated on every step regardless of which action was taken, which should help when many actions have similar values. It adds only 85 parameters.
 - **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training (100k steps), 1M steps per run, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
-- **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. Episodes that get cut off are excluded so their incomplete returns don't fake overestimation.
+- **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. For an episode cut off at the evaluation limit, the unreliable tail is excluded from the bias calculation.
 - **Action redundancy.** MinAtar exposes 6 actions in every game, but Breakout only needs 3 and Asterix 5; Seaquest uses all 6, so it serves as a control.
-- **Planned grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds).
+- **Completed grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds): 80 runs total.
 - **Metrics.** Learning curves (mean ± 95% CI over seeds), area under the curve (sample efficiency), final return, spread across seeds (stability), and Q-bias over training.
 
 ## Code layout
@@ -113,6 +125,7 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 | `run_grid.py` | runs a grid of experiments in parallel; resumable and splittable across machines |
 | `make_figures.py` | turns finished runs into every figure and `summary.csv` |
 | `plotting.py` | plot helpers: mean over seeds with 95% CI, one line per variant; bar charts |
+| `RESULTS.md` | concise interpretation and recommended presentation figures |
 | `tests/` | sanity checks (`python -m pytest tests`) |
 
 ## Status
@@ -122,7 +135,8 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 - [x] Sanity tests
 - [x] Script to launch the full grid in parallel
 - [x] Script to produce all figures and the summary table
-- [ ] Pilot run, then full experiments
+- [x] Pilot and full 80-run experiment grid
+- [x] Paired-seed and supporting statistical analysis
 - [ ] Slides
 
 ## Credits and references

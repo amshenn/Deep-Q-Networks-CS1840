@@ -174,6 +174,44 @@ def test_binned_returns():
     assert np.allclose(y, [2.0, 2.0, 5.0, 7.0])  # the empty window repeats the previous value
 
 
+def test_paired_and_factorial_effects_match_seeds():
+    import pandas as pd
+    from make_figures import factorial_values, paired_values
+    rows = []
+    values = {
+        "dqn": [1.0, 3.0], "double": [2.0, 4.0],
+        "dueling": [4.0, 8.0], "double_dueling": [7.0, 10.0],
+    }
+    for variant, aucs in values.items():
+        for seed, auc in zip([3, 7], aucs):
+            rows.append(dict(setting="game_full", variant=variant, seed=seed, auc=auc))
+    per_seed = pd.DataFrame(rows)
+
+    seeds, difference = paired_values(per_seed, "game_full", "double", "dqn", "auc")
+    assert np.array_equal(seeds, [3, 7])
+    assert np.allclose(difference, [1.0, 1.0])
+
+    seeds, interaction = factorial_values(per_seed, "game_full", "auc")
+    assert np.array_equal(seeds, [3, 7])
+    assert np.allclose(interaction, [2.0, 1.0])
+
+
+def test_phase_returns_cover_the_whole_curve():
+    from make_figures import phase_returns
+    # np.array_split handles a bin count that is not divisible by three (40 in the real analysis).
+    assert np.allclose(phase_returns(np.arange(10)), [1.5, 5.0, 8.0])
+
+
+def test_exact_sign_flip_pvalues_and_holm_adjustment():
+    from make_figures import exact_sign_flip_pvalues, holm_adjust
+    # With five same-direction effects, the smallest exact two-sided p-value is 2/32;
+    # a pre-specified directional test can reach 1/32.
+    two_sided, directional = exact_sign_flip_pvalues(np.ones(5), "positive")
+    assert np.isclose(two_sided, 2 / 32)
+    assert np.isclose(directional, 1 / 32)
+    assert np.allclose(holm_adjust([0.01, 0.04]), [0.02, 0.04])
+
+
 def test_grid_sizes():
     from run_grid import build_runs
     assert len(build_runs("main", "r", [])) == 60
