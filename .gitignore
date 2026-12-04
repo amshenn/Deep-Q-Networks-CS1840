@@ -224,3 +224,13 @@ __marimo__/
 
 # Project: model weights are large and reproducible from the code
 *.pt
+
+# Latex stuff
+*.aux
+*.fdb_latexmk
+*.fls 
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc

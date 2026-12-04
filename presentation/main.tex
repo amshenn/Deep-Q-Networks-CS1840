@@ -1,181 +1,1038 @@
 \documentclass[aspectratio=169,11pt]{beamer}
+
 \usetheme{default}
 \usepackage{amsmath,booktabs,graphicx}
+
+% ============================================================
+% Colors and formatting
+% ============================================================
+
 \definecolor{ink}{HTML}{203348}
 \definecolor{accent}{HTML}{126AAB}
+\definecolor{dueling}{HTML}{B86D21}
+\definecolor{both}{HTML}{7555A5}
+
 \setbeamercolor{normal text}{fg=ink,bg=white}
 \setbeamercolor{frametitle}{fg=ink,bg=white}
 \setbeamercolor{structure}{fg=accent}
 \setbeamercolor{block title}{fg=white,bg=accent}
 \setbeamercolor{block body}{fg=ink,bg=accent!7}
+
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hspace{5mm}\color{ink!70}\scriptsize CS 1840 \hfill\insertframenumber\hspace{5mm}\vspace{3mm}}
-\setbeamersize{text margin left=8mm,text margin right=8mm}
-\newcommand{\takeaway}[1]{\vspace{1mm}\begin{block}{Takeaway}#1\end{block}}
+
+\setbeamertemplate{footline}{
+    \hspace{5mm}
+    \color{ink!70}
+    \scriptsize CS 1840
+    \hfill
+    \insertframenumber
+    \hspace{5mm}
+    \vspace{3mm}
+}
+
+\setbeamersize{
+    text margin left=8mm,
+    text margin right=8mm
+}
+
+\newcommand{\takeaway}[1]{
+    \vspace{2mm}
+    \begin{beamercolorbox}[
+        sep=2mm,
+        wd=\linewidth
+    ]{block body}
+        \small
+        \raggedright
+        \textbf{Takeaway.} #1
+    \end{beamercolorbox}
+}
+
+\newcommand{\source}[1]{
+    \par
+    {\scriptsize\color{ink!70}#1\par}
+}
+
+% ============================================================
+% Metadata
+% ============================================================
+
 \title{Beyond Vanilla DQN}
-\subtitle{When do Double and Dueling DQN improve learning?}
-\author{Michel Arab, Max Peng, Nathaniel Amshen} % Replace with group members' names
+
+\subtitle{
+    When do Double and Dueling DQN improve learning?
+}
+
+\author{
+    Michel Arab, Max Peng, Nathaniel Amshen
+}
+
 \date{December 4, 2026}
+
+\hypersetup{
+    pdftitle={Beyond Vanilla DQN},
+    pdfauthor={Michel Arab, Max Peng, Nathaniel Amshen}
+}
+
 \begin{document}
+
+% ============================================================
+% MAIN TALK: SLIDES 1--10
+% ============================================================
+
+% ------------------------------------------------------------
+% Slide 1: Title
+% ------------------------------------------------------------
+
 \begin{frame}[plain]
-\vspace{8mm}
-{\color{accent}\large CS 1840 MINI PROJECT}\par\vspace{8mm}
-{\Huge\bfseries Beyond Vanilla DQN}\par\vspace{3mm}
-{\Large When do Double and Dueling DQN improve learning?}\par\vspace{7mm}
-\rule{.95\linewidth}{.5pt}\par\vspace{3mm}
-{Michel Arab, Max Peng, Nathaniel Amshen}\par\vspace{5mm}
-December 4, 2026
+
+    \vspace{8mm}
+
+    {\color{accent}\large CS 1840 MINI PROJECT}
+    \par
+    \vspace{8mm}
+
+    {\Huge\bfseries Beyond Vanilla DQN}
+    \par
+    \vspace{3mm}
+
+    {\Large
+    When do Double and Dueling DQN improve learning?
+    }
+    \par
+    \vspace{7mm}
+
+    \rule{.95\linewidth}{.5pt}
+    \par
+    \vspace{3mm}
+
+    Michel Arab, Max Peng, Nathaniel Amshen
+    \par
+    \vspace{5mm}
+
+    December 4, 2026
+
 \end{frame}
-\begin{frame}{Primary Focus}
-\textbf{Research question:} How do changes to the TD target and network architecture affect sample efficiency, value estimation and reliability across MinAtar games?
-\vspace{3mm}
-\begin{columns}[T]
-\column{.49\textwidth}
-\begin{block}{Double DQN}
-H1: Reduces optimistic value predictions by separating action selection from evaluation.
-\end{block}
-\column{.49\textwidth}
-\begin{block}{Dueling DQN}
-H2: Improves sample efficiency by sharing state-value information across actions.
-\end{block}
-\end{columns}
-\vspace{3mm}
-\textbf{H3:} Dueling helps more when actions are redundant.\par\medskip
-\textbf{H4:} Combining the modifications yields a positive interaction on sample efficiency.
+
+% ------------------------------------------------------------
+% Slide 2: Research question and hypotheses
+% ------------------------------------------------------------
+
+\begin{frame}{Three hypotheses, two kinds of modification}
+
+    \textbf{Question:}
+    How do the TD target and network architecture affect learning,
+    value predictions, and reliability across MinAtar games?
+
+    \vspace{3mm}
+
+    \begin{columns}[T]
+
+        \column{.49\textwidth}
+
+        \begin{block}{H1: Double DQN}
+            Separating action selection from evaluation reduces
+            optimistic value predictions.
+        \end{block}
+
+        \column{.49\textwidth}
+
+        \begin{block}{H2: Dueling DQN}
+            Sharing state-value information across actions improves
+            sample efficiency.
+        \end{block}
+
+    \end{columns}
+
+    \vspace{4mm}
+
+    \textbf{H3: Action redundancy}
+    \par
+    \smallskip
+
+    Dueling's relative benefit grows when more outputs represent
+    equivalent actions.
+
+    \vspace{4mm}
+
+    \source{
+        Hypothesis numbering follows the project README.
+        H4 (positive interaction) is a next step.
+    }
+
 \end{frame}
+
+% ------------------------------------------------------------
+% Slide 3: Algorithmic modifications
+% ------------------------------------------------------------
+
 \begin{frame}{Double changes the target; Dueling changes the head}
-\small
-For nonterminal transitions, the TD targets are
-\begin{align*}
- y_{\mathrm{DQN}} &= r+\gamma\max_{a'}Q_{\theta^-}(s',a'),\\
- y_{\mathrm{Double}} &=r+\gamma Q_{\theta^-}(s',\arg\max_{a'}Q_\theta(s',a')).
-\end{align*}
-Taking a maximum over noisy estimates can introduce upward bias:
-$\mathbb E[\max_a\widehat Q_a]\geq\max_a\mathbb E[\widehat Q_a]$.
-\vspace{2mm}
-\begin{columns}[T]
-\column{.48\textwidth}
-\textbf{Standard head}\par\medskip
-$h(s)\in\mathbb R^{84}\ \longrightarrow\ Q(s,\cdot)$
-\column{.49\textwidth}
-\textbf{Dueling head}\par\medskip
-$h(s)\ \longrightarrow\ (V(s),A(s,\cdot))$\\[1mm]
-$Q(s,a)=V(s)+A(s,a)-\overline A(s)$
-\end{columns}
-\vspace{3mm}
-Both use the same flattened-grid MLP trunk (120, 84 hidden units), replay buffer, and target network. Only the indicated flags change within each setting.
+
+    \small
+
+    For a nonterminal transition:
+
+    \begin{align*}
+        y_{\mathrm{DQN}}
+        &=
+        r+\gamma\max_{a'}Q_{\theta^-}(s',a'),
+        \\
+        y_{\mathrm{Double}}
+        &=
+        r+\gamma Q_{\theta^-}\!
+        \left(
+            s',
+            \arg\max_{a'}Q_\theta(s',a')
+        \right).
+    \end{align*}
+
+    \textbf{Double:}
+    online network selects; target network evaluates.
+    \par
+    \smallskip
+
+    The maximum can favor estimation noise:
+    \[
+        \mathbb E[\max_a\widehat Q_a]
+        \geq
+        \max_a\mathbb E[\widehat Q_a].
+    \]
+
+    \vspace{3mm}
+
+    \begin{columns}[T]
+
+        \column{.45\textwidth}
+
+        \textbf{Standard head}
+        \par
+        \medskip
+
+        $h(s)\in\mathbb R^{84}
+        \ \longrightarrow\
+        Q(s,\cdot)$
+
+        \column{.53\textwidth}
+
+        \textbf{Compact Dueling head}
+        \par
+        \medskip
+
+        $h(s)\longrightarrow(V(s),A(s,\cdot))$
+        \\[1mm]
+
+        $Q(s,a)=V(s)+A(s,a)-\overline A(s)$
+
+    \end{columns}
+
+    \vspace{3mm}
+
+    Same 120--84 ReLU trunk; the Dueling split uses linear
+    output heads.
+
+    \vspace{2mm}
+
+    \source{
+        van Hasselt et al. (2016);
+        Wang et al. (2016);
+        course notes, Ch. 5.
+        Code: dqn.py.
+    }
+
 \end{frame}
-\begin{frame}{Controlled comparisons on three MinAtar games}
-\small
-\begin{columns}[T]
-\column{.51\textwidth}
-\textbf{Factorial design}\par\medskip
-\begin{tabular}{lcc}\toprule
- & Standard & Dueling\\\midrule
-Standard target & DQN & Dueling\\
-Double target & Double & Both\\\bottomrule
-\end{tabular}\par\medskip
-\textbf{Games:} Breakout (3 or 6 actions), Asterix (6), Seaquest (6).\par\medskip
-\textbf{Controls:} 1M steps, Adam $2.5\times10^{-4}$, $\gamma=.99$, batch 128, replay 100k; identical schedules within a round.
-\column{.46\textwidth}
-\textbf{Round 1: 80 runs}\par
-4 variants $\times$ 4 settings $\times$ 5 seeds.\par\medskip
-10 evaluation episodes every 20k steps; $\epsilon=.01$.\par\bigskip
-\textbf{Round 2: 40 runs}\par
-4 variants $\times$ full Breakout $\times$ 10 seeds.\par\medskip
-20 fixed evaluation seeds per checkpoint; greedy evaluation ($\epsilon=0$).
-\end{columns}
-\vspace{3mm}
-\textit{Rounds analyzed separately because the evaluation protocol changed.}
+
+% ------------------------------------------------------------
+% Slide 4: Experimental design
+% ------------------------------------------------------------
+
+\begin{frame}{
+    180 runs, with controlled comparisons within each round
+}
+
+    \small
+
+    \begin{columns}[T]
+
+        \column{.49\textwidth}
+
+        \textbf{Four variants}
+        \par
+        \medskip
+
+        \begin{tabular}{lcc}
+            \toprule
+            & Standard & Dueling \\
+            \midrule
+            Standard target & DQN & Dueling \\
+            Double target & Double & Both \\
+            \bottomrule
+        \end{tabular}
+
+        \par
+        \medskip
+
+        \textbf{Round 1: 80 runs}
+        \par
+
+        4 variants $\times$ 4 settings $\times$ 5 seeds.
+        \par
+        \smallskip
+
+        Breakout (3 and 6 actions), Asterix, Seaquest.
+        \par
+        \medskip
+
+        10 evaluation episodes/checkpoint; $\epsilon=.01$.
+
+        \column{.48\textwidth}
+
+        \textbf{Round 2: 100 runs}
+        \par
+        \medskip
+
+        \begin{tabular}{lr}
+            \toprule
+            Full Breakout:
+            4 variants $\times$ 10 seeds
+            & 40 \\
+
+            Asterix:
+            DQN/Dueling $\times$ 10
+            & 20 \\
+
+            Aliases:
+            2 variants $\times$ 2 counts $\times$ 10
+            & 40 \\
+            \bottomrule
+        \end{tabular}
+
+        \par
+        \medskip
+
+        20 fixed evaluation seeds/checkpoint;
+        greedy evaluation ($\epsilon=0$).
+
+        \par
+        \medskip
+
+        Training and evaluation environments are separate.
+
+    \end{columns}
+
+    \vspace{4mm}
+
+    \textbf{Shared:}
+    1M training steps/run; evaluate every 20k;
+    same trunk and training hyperparameters,
+    matched training seed IDs within each comparison.
+
+    \par
+    \medskip
+
+    \source{
+        Source: results/v1 and results/v2
+        (180 complete runs).
+        Rounds analyzed separately.
+    }
+
 \end{frame}
-\begin{frame}{How we measure learning and prediction error}
-\textbf{Sample efficiency:} mean evaluation return integrated over the training budget (20k--1M steps), divided by the interval length.\par\medskip
-\textbf{Final performance / reliability:} late evaluation return and dispersion across training seeds.\par\medskip
-\textbf{Monte Carlo prediction gap:}
-\[
-G_t=\sum_{k=t}^{T-1}\gamma^{k-t}r_k,\qquad
-B=\frac{1}{N}\sum_{t}(Q_\theta(s_t,a_t)-G_t).
-\]
-Positive $B$ indicates optimistic predictions relative to realized evaluation returns. Average checkpoint gaps within each run, then compare matched seeds.
-\takeaway{This is a signed calibration diagnostic under the evaluation policy, not exact bias relative to the unknown $Q^*$.}
+
+% ------------------------------------------------------------
+% Slide 5: Metrics
+% ------------------------------------------------------------
+
+\begin{frame}{Define the metrics before comparing the methods}
+
+    \small
+
+    \textbf{Sample efficiency:}
+    evaluation-return area under the curve (AUC),
+    integrated by the trapezoidal rule over 20k--1M steps
+    and divided by that interval.
+
+    \par
+    \medskip
+
+    \textbf{Late performance / reliability:}
+    mean evaluation return in the last 20\% of training;
+    inspect variation across training seeds.
+
+    \par
+    \medskip
+
+    \textbf{Monte Carlo prediction gap:}
+
+    \[
+        G_t
+        =
+        \sum_{k=t}^{T-1}\gamma^{k-t}r_k,
+        \qquad
+        B
+        =
+        \frac{1}{N}
+        \sum_t
+        \bigl(
+            Q_\theta(s_t,a_t)-G_t
+        \bigr).
+    \]
+
+    Positive $B$ means optimistic predictions relative to
+    realized evaluation returns.
+    Average checkpoint gaps within each run, then compare
+    matched seeds.
+
+    \takeaway{
+        The gap measures calibration under the evaluation policy,
+        not exact error relative to the unknown $Q^*$.
+    }
+
+    \source{
+        Training seeds are the unit of uncertainty.
+        Curve bands: $\pm1$ SE;
+        contrast intervals: descriptive 95\% paired $t$ CIs.
+    }
+
 \end{frame}
-\begin{frame}{H1: Double reliably reduces the prediction gap}
-\centering
-\includegraphics[width=.96\linewidth,height=.55\textheight,keepaspectratio]{figures/bias.pdf}\par
-\small Round 1: each dot is one matched-seed contrast; horizontal marks are means.\par
-\takeaway{39 of 40 paired contrasts are negative. The effect holds for both network heads and across the tested games.}
+
+% ------------------------------------------------------------
+% Slide 6: H1 result
+% ------------------------------------------------------------
+
+\begin{frame}{
+    H1: Double consistently reduces the prediction gap
+}
+
+    \centering
+
+    \includegraphics[
+        width=\linewidth
+    ]{figures/bias_v2.pdf}
+
+    \par
+
+    \source{
+        V2 full Breakout.
+        Dots: 10 paired seeds per head.
+        Diamonds/whiskers: means and 95\% paired $t$ CIs.
+    }
+
+    \takeaway{
+        All 20 V2 contrasts are negative.
+        Mean gap:
+        $0.92\to0.46$ with the standard head;
+        $0.90\to0.38$ with Dueling.
+    }
+
+    \source{
+        V1: 39/40 negative paired contrasts;
+        analyzed separately.
+    }
+
 \end{frame}
-\begin{frame}{H2: Learning performance depends on the game}
-\centering
-\includegraphics[width=\linewidth,height=.59\textheight,keepaspectratio]{figures/learning.pdf}\par
-\small Round 1: mean evaluation return $\pm$ one standard error across five seeds.\par
-\takeaway{Breakout variants are close; Dueling configurations have lower observed Asterix returns. Seaquest is variable and still learning late. No universal winner.}
+
+% ------------------------------------------------------------
+% Slide 7: H2 learning curves
+% ------------------------------------------------------------
+
+\begin{frame}{
+    H2: Dueling's performance depends on the setting
+}
+
+    \centering
+
+    \includegraphics[
+        width=\linewidth
+    ]{figures/learning_v2.pdf}
+
+    \par
+
+    \source{
+        V2: DQN vs. Dueling, 10 seeds per game.
+        Mean evaluation return $\pm1$ SE;
+        different vertical scales.
+    }
+
+    \takeaway{
+        Asterix: DQN leads in 8/10 paired AUCs,
+        but the mean Dueling effect is uncertain:
+        $-0.26$ (95\% CI $[-0.86,\,0.34]$).
+        No general improvement established.
+    }
+
 \end{frame}
-\begin{frame}{Replication: more seeds, stricter evaluation}
-\centering
-\includegraphics[width=.95\linewidth,height=.56\textheight,keepaspectratio]{figures/replication.pdf}\par
-\small Round 2: full-action Breakout, ten seeds per variant. Dots are seed summaries; bars are means.\par
-\takeaway{Double lowers the mean gap from 0.92 to 0.46 (standard) and 0.90 to 0.38 (dueling); all 20 paired effects are negative. Evaluation AUCs remain close.}
+
+% ------------------------------------------------------------
+% Slide 8: Four-variant Breakout comparison
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Breakout: no clear sample-efficiency winner
+}
+
+    \centering
+
+    \includegraphics[
+        width=\linewidth
+    ]{figures/breakout_auc_v2.pdf}
+
+    \par
+
+    \source{
+        V2, 10 seeds/variant.
+        Left: individual AUCs and means.
+        Right: paired differences with 95\% $t$ CIs.
+    }
+
+    \takeaway{
+        Both has the highest observed mean AUC,
+        but leads Dueling by only $0.10$
+        (95\% CI $[-1.10,\,1.31]$).
+        A lower prediction gap does not ensure higher return.
+    }
+
 \end{frame}
-\begin{frame}{H3 and H4: What remains uncertain?}
-\small
-\textbf{Redundant actions (H3).} Native Breakout full vs. minimal did not isolate redundancy: uniform exploration over six outputs selects no-op equivalents with probability $4/6$, versus $1/3$ over three.
-\begin{center}
-\begin{tabular}{lccc}\toprule
- & Left & Right & No-op\\\midrule
-Minimal & 1 & 1 & 1\\
-Native full & 1 & 1 & 4\\
-Balanced aliases (proposed) & 4 & 4 & 4\\\bottomrule
-\end{tabular}
-\end{center}
-\textbf{Combination (H4).} A positive interaction would mean
-\[ I=\mathrm{AUC}_{\mathrm{Both}}-\mathrm{AUC}_{\mathrm{Double}}-\mathrm{AUC}_{\mathrm{Dueling}}+\mathrm{AUC}_{\mathrm{DQN}}>0.\]
-Current evidence does not establish a consistent positive interaction.
+
+% ------------------------------------------------------------
+% Slide 9: H3 controlled action aliases
+% ------------------------------------------------------------
+
+\begin{frame}{
+    H3: balanced aliases show no consistent extra benefit
+}
+
+    \small
+
+    \textbf{Design:}
+    3 vs. 12 outputs;
+    random left/right/no-op requests stay at $1/3$ each.
+
+    \vspace{1mm}
+
+    {
+        \centering
+        \includegraphics[
+            width=\linewidth
+        ]{figures/aliases.pdf}
+        \par
+    }
+
+    \source{
+        V2, 10 matched seeds.
+        Right: change in (Dueling $-$ DQN) AUC,
+        12 vs. 3 outputs;
+        95\% paired $t$ CI.
+    }
+
+    \takeaway{
+        Only 5/10 paired changes are positive.
+        No consistent extra benefit;
+        the interval allows both harm and benefit.
+    }
+
 \end{frame}
-\begin{frame}{Conclusion: better estimates do not guarantee better policies}
-\begin{block}{Supported}
-Double consistently reduces the measured positive prediction gap, including in a separate ten-seed Breakout experiment.
-\end{block}
-\begin{block}{Not established}
-Dueling's general sample-efficiency benefit, a redundancy-dependent advantage, and positive Double--Dueling interaction.
-\end{block}
-\textbf{Limitations:} finite training budget, small seed counts in round 1, compact linear Dueling heads, imperfect value-calibration reference.\par\medskip
-\textbf{Next test:} evenly duplicate primitive actions; compare DQN and Dueling under a fixed evaluation and exploration protocol.
+
+% ------------------------------------------------------------
+% Slide 10: Conclusions
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Conclusion: less optimism is the clearest benefit
+}
+
+    \begin{block}{
+        H1: supported by our prediction-gap metric
+    }
+        Double consistently reduces the positive gap,
+        for both heads.
+    \end{block}
+
+    \begin{block}{
+        H2 and H3: no consistent performance advantage established
+    }
+        Dueling's sample efficiency varies by setting.
+        Balanced action duplication does not show a reliable
+        extra benefit.
+    \end{block}
+
+    \small
+
+    \textbf{Scope:}
+    compact linear heads, one training budget and
+    hyperparameter setting, limited seeds,
+    and an evaluation-policy reference for calibration.
+
+    \par
+    \medskip
+
+    \textbf{H4 / next steps:}
+    test a positive Double $\times$ Dueling interaction
+    explicitly; assess robustness with separate nonlinear
+    streams and longer budgets.
+
+    \par
+    \medskip
+
+    \textbf{Practical lesson:}
+    evaluate value predictions and policy performance separately.
+
 \end{frame}
+
+% ============================================================
+% BACKUP SLIDES
+% ============================================================
+
 \appendix
-\begin{frame}{Backup: implementation and hyperparameters}
-\small
-\begin{tabular}{ll}\toprule
-Observation & $10\times10\times C$ binary grid, flattened\\
-Network & Linear 120, ReLU, Linear 84, ReLU\\
-Loss & MSE between sampled TD target and online Q\\
-Replay & 100,000 transitions; batch 128\\
-Optimization & Adam, learning rate $2.5\times10^{-4}$\\
-Discount & 0.99\\
-Exploration & $1\to0.01$ over first 100k steps\\
-Learning starts & 5,000 steps\\
-Update frequency & Every 10 steps\\
-Target copy frequency & Every 1,000 steps (hard update)\\
-Environment & Sticky actions $p=.1$, difficulty ramping\\\bottomrule
-\end{tabular}\par\medskip
-Target is zero-bootstrapped at terminal transitions; gradients do not propagate through targets.
+
+% ------------------------------------------------------------
+% Backup 1: Full V2 numerical summary
+% ------------------------------------------------------------
+
+\begin{frame}{Backup: all V2 group means}
+
+    \small
+    \centering
+
+    \begin{tabular}{llrrr}
+
+        \toprule
+        Setting
+        & Variant
+        & Eval AUC
+        & Late return
+        & MC gap \\
+
+        \midrule
+
+        Breakout, full
+        & DQN
+        & 11.919
+        & 18.088
+        & 0.922 \\
+
+        & Double
+        & 11.860
+        & 18.330
+        & 0.461 \\
+
+        & Dueling
+        & 12.387
+        & 17.577
+        & 0.900 \\
+
+        & Both
+        & 12.491
+        & 18.069
+        & 0.383 \\
+
+        \midrule
+
+        Asterix, full
+        & DQN
+        & 1.774
+        & 3.415
+        & 0.770 \\
+
+        & Dueling
+        & 1.512
+        & 2.330
+        & 0.513 \\
+
+        \midrule
+
+        Breakout, 3 outputs
+        & DQN
+        & 11.591
+        & 16.546
+        & 0.696 \\
+
+        & Dueling
+        & 11.792
+        & 17.262
+        & 0.678 \\
+
+        \midrule
+
+        Breakout, 12 outputs
+        & DQN
+        & 11.383
+        & 17.418
+        & 1.504 \\
+
+        & Dueling
+        & 11.734
+        & 17.161
+        & 1.274 \\
+
+        \bottomrule
+
+    \end{tabular}
+
+    \par
+    \medskip
+
+    \source{
+        Ten training seeds per row.
+        AUC: normalized trapezoidal integral, 20k--1M.
+        Late: checkpoints $>800$k.
+    }
+
+    \source{
+        Source: results/v2;
+        reproducible summaries in
+        presentation/data/group\_summary.csv.
+    }
+
 \end{frame}
-\begin{frame}{Backup: why the compact Dueling head matters}
-If $h(s)$ is the shared representation and both heads are linear,
-\begin{align*}
-V(s)&=w_V^\top h(s)+b_V,\\
-A(s,a)&=w_a^\top h(s)+b_a,\\
-Q(s,a)&=(w_V+w_a-\bar w)^\top h(s)+(b_V+b_a-\bar b).
-\end{align*}
-The compact head has the same affine output function class as the standard head, but a different parameterization and gradient sharing.
-\takeaway{Our results test this implementation, not all possible Dueling architectures. Separate nonlinear streams are a useful robustness check.}
+
+% ------------------------------------------------------------
+% Backup 2: Paired effects and metric reconciliation
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Backup: paired effects and metric sensitivity
+}
+
+    \small
+    \centering
+
+    \begin{tabular}{lrr}
+
+        \toprule
+        V2 contrast
+        & Mean
+        & 95\% paired $t$ CI \\
+
+        \midrule
+
+        Double $-$ DQN, Breakout MC gap
+        & $-0.461$
+        & $[-0.597,-0.325]$ \\
+
+        Both $-$ Dueling, Breakout MC gap
+        & $-0.517$
+        & $[-0.685,-0.348]$ \\
+
+        Dueling $-$ DQN, Asterix AUC
+        & $-0.262$
+        & $[-0.863,0.339]$ \\
+
+        Dueling $-$ DQN, Breakout AUC
+        & $+0.468$
+        & $[-0.661,1.598]$ \\
+
+        Both $-$ Dueling, Breakout AUC
+        & $+0.104$
+        & $[-1.102,1.309]$ \\
+
+        Alias difference-in-differences
+        & $+0.150$
+        & $[-0.962,1.261]$ \\
+
+        \bottomrule
+
+    \end{tabular}
+
+    \par
+    \medskip
+    \raggedright
+
+    \textbf{Why some numbers differ from V2.md}
+    \par
+    \smallskip
+
+    Trapezoidal AUC:
+    Asterix favors DQN in \textbf{8/10} seeds.
+    Equal checkpoint weights: \textbf{9/10}.
+    One nearly tied seed changes sign.
+
+    \par
+    \smallskip
+
+    Late return here uses the last \textbf{20\%}:
+    3.41 vs. 2.33.
+    V2.md uses the last \textbf{10\%}:
+    3.78 vs. 2.46.
+
+    \par
+    \medskip
+
+    \source{
+        Intervals are descriptive and unadjusted for
+        multiple comparisons;
+        $n=10$ paired training seeds.
+    }
+
 \end{frame}
-\begin{frame}{References}
-\small
-Mnih et al. (2015), \textit{Human-level control through deep reinforcement learning}.\par\medskip
-van Hasselt, Guez and Silver (2016), \textit{Deep Reinforcement Learning with Double Q-learning}.\par\medskip
-Wang et al. (2016), \textit{Dueling Network Architectures for Deep Reinforcement Learning}.\par\medskip
-Young and Tian (2019), \textit{MinAtar: An Atari-Inspired Testbed for Thorough and Reproducible Reinforcement Learning Experiments}.\par\medskip
-Implementations adapted from the CleanRL repository.
+
+% ------------------------------------------------------------
+% Backup 3: Original three-game learning curves
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Backup: the original three-game comparison
+}
+
+    \centering
+
+    \includegraphics[
+        width=\linewidth
+    ]{figures/learning.pdf}
+
+    \par
+
+    \source{
+        V1 full-action settings:
+        mean evaluation return $\pm1$ SE across five seeds.
+    }
+
+    \takeaway{
+        V1 suggested weaker Dueling results on Asterix
+        and variable late learning on Seaquest.
+        The new Asterix runs test that observation
+        under the V2 protocol.
+    }
+
 \end{frame}
+
+% ------------------------------------------------------------
+% Backup 4: Implementation details
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Backup: implementation and hyperparameters
+}
+
+    \small
+
+    \begin{tabular}{ll}
+
+        \toprule
+
+        Observation
+        & $10\times10\times C$ binary grid, flattened \\
+
+        Network
+        & Linear 120, ReLU, Linear 84, ReLU \\
+
+        Loss
+        & MSE between detached TD target and online Q \\
+
+        Replay
+        & 100,000 transitions; batch 128 \\
+
+        Optimization
+        & Adam, learning rate $2.5\times10^{-4}$ \\
+
+        Discount
+        & 0.99 \\
+
+        Exploration
+        & $1\to0.01$ over first 100k training steps \\
+
+        Learning starts
+        & 5,000 training steps \\
+
+        Update frequency
+        & Every 10 training steps \\
+
+        Target copy
+        & Every 1,000 training steps (hard update) \\
+
+        Environment
+        & MinAtar 1.0.15; sticky actions $p=.1$;
+          difficulty ramping \\
+
+        \bottomrule
+
+    \end{tabular}
+
+    \par
+    \medskip
+
+    At terminal transitions, the target is $r$;
+    gradients do not propagate through the target.
+
+    \par
+    \medskip
+
+    \source{
+        Source: dqn.py, evaluate.py, utils.py,
+        requirements.txt, and saved run configurations.
+    }
+
+\end{frame}
+
+% ------------------------------------------------------------
+% Backup 5: Compact Dueling architecture
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Backup: what our compact Dueling head can represent
+}
+
+    \small
+
+    For shared features $h(s)$ and linear output heads:
+
+    \begin{align*}
+        V(s)
+        &=
+        w_V^\top h(s)+b_V,
+        \\
+        A(s,a)
+        &=
+        w_a^\top h(s)+b_a,
+        \\
+        Q(s,a)
+        &=
+        (w_V+w_a-\bar w)^\top h(s)
+        +(b_V+b_a-\bar b).
+    \end{align*}
+
+    The affine output function class is unchanged;
+    the parameterization and gradient sharing differ.
+    Dueling adds 85 parameters.
+
+    \par
+    \medskip
+
+    The alias test maps output indices to real actions
+    \emph{before} environment stepping.
+    Increasing 3 to 12 outputs adds 765 parameters
+    to either architecture.
+
+    \takeaway{
+        The results apply to this compact head.
+        Separate nonlinear value/advantage streams
+        would test architectural robustness.
+    }
+
+\end{frame}
+
+% ------------------------------------------------------------
+% Backup 6: H4 and future work
+% ------------------------------------------------------------
+
+\begin{frame}{
+    Backup: H4 is a future interaction test
+}
+
+    \textbf{Positive interaction}
+    is a different claim from the combination having
+    the highest observed mean:
+
+    \[
+        I
+        =
+        \mathrm{AUC}_{\mathrm{Both}}
+        -
+        \mathrm{AUC}_{\mathrm{Double}}
+        -
+        \mathrm{AUC}_{\mathrm{Dueling}}
+        +
+        \mathrm{AUC}_{\mathrm{DQN}}
+        >0.
+    \]
+
+    \small
+
+    \textbf{Future protocol:}
+    specify this contrast before new runs,
+    use matched training seeds,
+    and report its uncertainty.
+
+    \par
+    \medskip
+
+    \textbf{Robustness questions:}
+    does the result change with separate nonlinear streams,
+    a shared learning-rate grid,
+    or more time to learn?
+
+    \par
+    \medskip
+
+    \textbf{Current claim:}
+    the existing Breakout ranking does not establish
+    a reliable advantage of the combination.
+
+\end{frame}
+
+% ------------------------------------------------------------
+% Backup 7: References
+% ------------------------------------------------------------
+
+\begin{frame}{References and reproducibility}
+
+    \small
+
+    \href{https://rlbook.adzc.ai/2026/fitted_dp.html}{
+        CS 1840 course notes (2026),
+        Ch. 5: fitted dynamic programming.
+    }
+
+    \par
+    \medskip
+
+    \href{https://www.nature.com/articles/nature14236}{
+        Mnih et al. (2015),
+        \textit{
+            Human-level control through deep
+            reinforcement learning
+        }.
+    }
+
+    \par
+    \medskip
+
+    \href{https://arxiv.org/abs/1509.06461}{
+        van Hasselt, Guez and Silver (2016),
+        \textit{
+            Deep Reinforcement Learning with
+            Double Q-learning
+        }.
+    }
+
+    \par
+    \medskip
+
+    \href{https://proceedings.mlr.press/v48/wangf16.html}{
+        Wang et al. (2016),
+        \textit{
+            Dueling Network Architectures for
+            Deep Reinforcement Learning
+        }.
+    }
+
+    \par
+    \medskip
+
+    \href{https://arxiv.org/abs/1903.03176}{
+        Young and Tian (2019),
+        \textit{
+            MinAtar: An Atari-Inspired Testbed
+            for Thorough and Reproducible
+            Reinforcement Learning Experiments
+        }.
+    }
+
+    \par
+    \medskip
+
+    \href{https://github.com/vwxyzjn/cleanrl}{
+        CleanRL implementation reference.
+    }
+
+    \par
+    \medskip
+
+    \source{
+        Project snapshot: b7884b8.
+        Data: results/v1 and results/v2.
+        Figures: presentation/regenerate\_figures.py.
+        Definitions, summaries, and reconciliation with V2.md:
+        presentation/README.md and data/.
+    }
+
+\end{frame}
+
 \end{document}
