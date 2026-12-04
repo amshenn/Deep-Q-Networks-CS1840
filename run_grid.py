@@ -32,19 +32,26 @@ GRIDS = {
     "breakout_v2": dict(games=["breakout"], variants=list(VARIANTS), minimal=False, seeds=range(10)),
     # Focused v2 Asterix comparison against the matching Breakout seeds
     "asterix_v2": dict(games=["asterix"], variants=["dqn", "dueling"], minimal=False, seeds=range(10)),
+    "alias_pilot": dict(games=["breakout"], variants=["dqn", "dueling"], minimal=False,
+                        seeds=range(5), alias_actions=[3, 12]),
+    "alias_confirm": dict(games=["breakout"], variants=["dqn", "dueling"], minimal=False,
+                          seeds=range(5, 10), alias_actions=[3, 12]),
+    "alias_full": dict(games=["breakout"], variants=["dqn", "dueling"], minimal=False,
+                       seeds=range(10), alias_actions=[3, 6, 12]),
 }
 
 
 def build_runs(grid: str, results_dir: str, passthrough: list[str]):
     g = GRIDS[grid]
-    combos = [(seed, game, v) for seed, game, v in itertools.product(g["seeds"], g["games"], g["variants"])]
-    combos += [(seed, game, v) for seed in g["seeds"] for game, v in g.get("extra", [])]
+    combos = list(itertools.product(g["seeds"], g["games"], g["variants"], g.get("alias_actions", [None])))
+    combos += [(seed, game, v, None) for seed in g["seeds"] for game, v in g.get("extra", [])]
     runs = []
-    for seed, game, v in combos:
-        tag = "minimal" if g["minimal"] else "full"
+    for seed, game, v, alias_actions in combos:
+        tag = f"aliases{alias_actions}" if alias_actions else ("minimal" if g["minimal"] else "full")
         run_dir = os.path.join(results_dir, f"{game}_{tag}", v, f"seed{seed}")
         cmd = [sys.executable, "dqn.py", "--env", game, "--seed", str(seed), "--results_dir", results_dir, "--quiet",
-               *VARIANTS[v], *(["--minimal_actions"] if g["minimal"] else []), *passthrough]
+               *VARIANTS[v], *(["--minimal_actions"] if g["minimal"] else []),
+               *(["--alias_actions", str(alias_actions)] if alias_actions else []), *passthrough]
         runs.append((run_dir, cmd))
     return runs
 

@@ -117,6 +117,16 @@ def test_minimal_action_sets():
         assert get_dims(parse("--env", env_name))[1] == 6
 
 
+def test_balanced_breakout_aliases():
+    from collections import Counter
+    for n in (3, 6, 12):
+        args = parse("--env", "breakout", "--alias_actions", str(n))
+        _, actions = make_env(args)
+        assert len(actions) == n
+        assert sorted(Counter(actions).values()) == [n // 3] * 3
+        assert f"breakout_aliases{n}" in get_run_dir(args)
+
+
 def test_every_run_gets_its_own_directory():
     dirs = set()
     for env_name, double, dueling, minimal, seed in itertools.product(
@@ -240,5 +250,12 @@ def test_grid_sizes():
     assert len(build_runs("main", "r", [])) == 60
     assert len(build_runs("actions", "r", [])) == 20
     assert len(build_runs("breakout_v2", "r", [])) == 40
+    assert len(build_runs("asterix_v2", "r", [])) == 20
+    assert len(build_runs("alias_pilot", "r", [])) == 20
+    assert len(build_runs("alias_confirm", "r", [])) == 20
+    assert not ({d for d, _ in build_runs("alias_pilot", "r", [])}
+                & {d for d, _ in build_runs("alias_confirm", "r", [])})
+    assert len(build_runs("alias_full", "r", [])) == 60
+    assert {d for d, _ in build_runs("alias_pilot", "r", [])} <= {d for d, _ in build_runs("alias_full", "r", [])}
     dirs = [d for d, _ in build_runs("main", "r", []) + build_runs("actions", "r", [])]
     assert len(set(dirs)) == 80  # no two runs share a folder
