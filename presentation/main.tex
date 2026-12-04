@@ -410,22 +410,21 @@
     \par
 
     \source{
-        V2 full Breakout.
         Dots: 10 paired seeds per head.
         Diamonds/whiskers: means and 95\% paired $t$ CIs.
     }
 
     \takeaway{
-        All 20 V2 contrasts are negative.
+        All 20 contrasts are negative.
         Mean gap:
         $0.92\to0.46$ with the standard head;
         $0.90\to0.38$ with Dueling.
     }
 
-    \source{
-        V1: 39/40 negative paired contrasts;
-        analyzed separately.
-    }
+    % \source{
+    %     V1: 39/40 negative paired contrasts;
+    %     analyzed separately.
+    % }
 
 \end{frame}
 
@@ -446,7 +445,7 @@
     \par
 
     \source{
-        V2: DQN vs. Dueling, 10 seeds per game.
+        DQN vs. Dueling, 10 seeds per game.
         Mean evaluation return $\pm1$ SE;
         different vertical scales.
     }
@@ -477,7 +476,7 @@
     \par
 
     \source{
-        V2, 10 seeds/variant.
+        10 seeds/variant.
         Left: individual AUCs and means.
         Right: paired differences with 95\% $t$ CIs.
     }
@@ -516,7 +515,7 @@
     }
 
     \source{
-        V2, 10 matched seeds.
+        10 matched seeds.
         Right: change in (Dueling $-$ DQN) AUC,
         12 vs. 3 outputs;
         95\% paired $t$ CI.
@@ -586,7 +585,7 @@
 % Backup 1: Full V2 numerical summary
 % ------------------------------------------------------------
 
-\begin{frame}{Appendix: all V2 group means}
+\begin{frame}{Appendix: all group means}
 
     \small
     \centering
@@ -687,111 +686,111 @@
 % Backup 2: Paired effects and metric reconciliation
 % ------------------------------------------------------------
 
-\begin{frame}{
-    Appendix: paired effects and metric sensitivity
-}
+% \begin{frame}{
+%     Appendix: paired effects and metric sensitivity
+% }
 
-    \small
-    \centering
+%     \small
+%     \centering
 
-    \begin{tabular}{lrr}
+%     \begin{tabular}{lrr}
 
-        \toprule
-        V2 contrast
-        & Mean
-        & 95\% paired $t$ CI \\
+%         \toprule
+%         V2 contrast
+%         & Mean
+%         & 95\% paired $t$ CI \\
 
-        \midrule
+%         \midrule
 
-        Double $-$ DQN, Breakout MC gap
-        & $-0.461$
-        & $[-0.597,-0.325]$ \\
+%         Double $-$ DQN, Breakout MC gap
+%         & $-0.461$
+%         & $[-0.597,-0.325]$ \\
 
-        Both $-$ Dueling, Breakout MC gap
-        & $-0.517$
-        & $[-0.685,-0.348]$ \\
+%         Both $-$ Dueling, Breakout MC gap
+%         & $-0.517$
+%         & $[-0.685,-0.348]$ \\
 
-        Dueling $-$ DQN, Asterix AUC
-        & $-0.262$
-        & $[-0.863,0.339]$ \\
+%         Dueling $-$ DQN, Asterix AUC
+%         & $-0.262$
+%         & $[-0.863,0.339]$ \\
 
-        Dueling $-$ DQN, Breakout AUC
-        & $+0.468$
-        & $[-0.661,1.598]$ \\
+%         Dueling $-$ DQN, Breakout AUC
+%         & $+0.468$
+%         & $[-0.661,1.598]$ \\
 
-        Both $-$ Dueling, Breakout AUC
-        & $+0.104$
-        & $[-1.102,1.309]$ \\
+%         Both $-$ Dueling, Breakout AUC
+%         & $+0.104$
+%         & $[-1.102,1.309]$ \\
 
-        Alias difference-in-differences
-        & $+0.150$
-        & $[-0.962,1.261]$ \\
+%         Alias difference-in-differences
+%         & $+0.150$
+%         & $[-0.962,1.261]$ \\
 
-        \bottomrule
+%         \bottomrule
 
-    \end{tabular}
+%     \end{tabular}
 
-    \par
-    \medskip
-    \raggedright
+%     \par
+%     \medskip
+%     \raggedright
 
-    \textbf{Why some numbers differ from V2.md}
-    \par
-    \smallskip
+%     \textbf{Why some numbers differ from V2.md}
+%     \par
+%     \smallskip
 
-    Trapezoidal AUC:
-    Asterix favors DQN in \textbf{8/10} seeds.
-    Equal checkpoint weights: \textbf{9/10}.
-    One nearly tied seed changes sign.
+%     Trapezoidal AUC:
+%     Asterix favors DQN in \textbf{8/10} seeds.
+%     Equal checkpoint weights: \textbf{9/10}.
+%     One nearly tied seed changes sign.
 
-    \par
-    \smallskip
+%     \par
+%     \smallskip
 
-    Late return here uses the last \textbf{20\%}:
-    3.41 vs. 2.33.
-    V2.md uses the last \textbf{10\%}:
-    3.78 vs. 2.46.
+%     Late return here uses the last \textbf{20\%}:
+%     3.41 vs. 2.33.
+%     V2.md uses the last \textbf{10\%}:
+%     3.78 vs. 2.46.
 
-    \par
-    \medskip
+%     \par
+%     \medskip
 
-    \source{
-        Intervals are descriptive and unadjusted for
-        multiple comparisons;
-        $n=10$ paired training seeds.
-    }
+%     \source{
+%         Intervals are descriptive and unadjusted for
+%         multiple comparisons;
+%         $n=10$ paired training seeds.
+%     }
 
-\end{frame}
+% \end{frame}
 
 % ------------------------------------------------------------
 % Backup 3: Original three-game learning curves
 % ------------------------------------------------------------
 
-\begin{frame}{
-    Appendix: the original three-game comparison
-}
+% \begin{frame}{
+%     Appendix: the original three-game comparison
+% }
 
-    \centering
+%     \centering
 
-    \includegraphics[
-        width=\linewidth
-    ]{figures/learning.pdf}
+%     \includegraphics[
+%         width=\linewidth
+%     ]{figures/learning.pdf}
 
-    \par
+%     \par
 
-    \source{
-        V1 full-action settings:
-        mean evaluation return $\pm1$ SE across five seeds.
-    }
+%     \source{
+%         V1 full-action settings:
+%         mean evaluation return $\pm1$ SE across five seeds.
+%     }
 
-    \takeaway{
-        V1 suggested weaker Dueling results on Asterix
-        and variable late learning on Seaquest.
-        The new Asterix runs test that observation
-        under the V2 protocol.
-    }
+%     \takeaway{
+%         V1 suggested weaker Dueling results on Asterix
+%         and variable late learning on Seaquest.
+%         The new Asterix runs test that observation
+%         under the V2 protocol.
+%     }
 
-\end{frame}
+% \end{frame}
 
 % ------------------------------------------------------------
 % Backup 4: Implementation details
@@ -865,103 +864,103 @@
 % Backup 5: Compact Dueling architecture
 % ------------------------------------------------------------
 
-\begin{frame}{
-    Appendix: what our compact Dueling head can represent
-}
+% \begin{frame}{
+%     Appendix: what our compact Dueling head can represent
+% }
 
-    \small
+%     \small
 
-    For shared features $h(s)$ and linear output heads:
+%     For shared features $h(s)$ and linear output heads:
 
-    \begin{align*}
-        V(s)
-        &=
-        w_V^\top h(s)+b_V,
-        \\
-        A(s,a)
-        &=
-        w_a^\top h(s)+b_a,
-        \\
-        Q(s,a)
-        &=
-        (w_V+w_a-\bar w)^\top h(s)
-        +(b_V+b_a-\bar b).
-    \end{align*}
+%     \begin{align*}
+%         V(s)
+%         &=
+%         w_V^\top h(s)+b_V,
+%         \\
+%         A(s,a)
+%         &=
+%         w_a^\top h(s)+b_a,
+%         \\
+%         Q(s,a)
+%         &=
+%         (w_V+w_a-\bar w)^\top h(s)
+%         +(b_V+b_a-\bar b).
+%     \end{align*}
 
-    The affine output function class is unchanged;
-    the parameterization and gradient sharing differ.
-    Dueling adds 85 parameters.
+%     The affine output function class is unchanged;
+%     the parameterization and gradient sharing differ.
+%     Dueling adds 85 parameters.
 
-    \par
-    \medskip
+%     \par
+%     \medskip
 
-    The alias test maps output indices to real actions
-    \emph{before} environment stepping.
-    Increasing 3 to 12 outputs adds 765 parameters
-    to either architecture.
+%     The alias test maps output indices to real actions
+%     \emph{before} environment stepping.
+%     Increasing 3 to 12 outputs adds 765 parameters
+%     to either architecture.
 
-    \takeaway{
-        The results apply to this compact head.
-        Separate nonlinear value/advantage streams
-        would test architectural robustness.
-    }
+%     \takeaway{
+%         The results apply to this compact head.
+%         Separate nonlinear value/advantage streams
+%         would test architectural robustness.
+%     }
 
-\end{frame}
+% \end{frame}
 
-% ------------------------------------------------------------
-% Backup 6: H4 and future work
-% ------------------------------------------------------------
+% % ------------------------------------------------------------
+% % Backup 6: H4 and future work
+% % ------------------------------------------------------------
 
-\begin{frame}{
-    Appendix: H4 is a future interaction test
-}
+% \begin{frame}{
+%     Appendix: H4 is a future interaction test
+% }
 
-    \textbf{Positive interaction}
-    is a different claim from the combination having
-    the highest observed mean:
+%     \textbf{Positive interaction}
+%     is a different claim from the combination having
+%     the highest observed mean:
 
-    \[
-        I
-        =
-        \mathrm{AUC}_{\mathrm{Both}}
-        -
-        \mathrm{AUC}_{\mathrm{Double}}
-        -
-        \mathrm{AUC}_{\mathrm{Dueling}}
-        +
-        \mathrm{AUC}_{\mathrm{DQN}}
-        >0.
-    \]
+%     \[
+%         I
+%         =
+%         \mathrm{AUC}_{\mathrm{Both}}
+%         -
+%         \mathrm{AUC}_{\mathrm{Double}}
+%         -
+%         \mathrm{AUC}_{\mathrm{Dueling}}
+%         +
+%         \mathrm{AUC}_{\mathrm{DQN}}
+%         >0.
+%     \]
 
-    \small
+%     \small
 
-    \textbf{Future protocol:}
-    specify this contrast before new runs,
-    use matched training seeds,
-    and report its uncertainty.
+%     \textbf{Future protocol:}
+%     specify this contrast before new runs,
+%     use matched training seeds,
+%     and report its uncertainty.
 
-    \par
-    \medskip
+%     \par
+%     \medskip
 
-    \textbf{Robustness questions:}
-    does the result change with separate nonlinear streams,
-    a shared learning-rate grid,
-    or more time to learn?
+%     \textbf{Robustness questions:}
+%     does the result change with separate nonlinear streams,
+%     a shared learning-rate grid,
+%     or more time to learn?
 
-    \par
-    \medskip
+%     \par
+%     \medskip
 
-    \textbf{Current claim:}
-    the existing Breakout ranking does not establish
-    a reliable advantage of the combination.
+%     \textbf{Current claim:}
+%     the existing Breakout ranking does not establish
+%     a reliable advantage of the combination.
 
-\end{frame}
+% \end{frame}
 
 % ------------------------------------------------------------
 % Backup 7: References
 % ------------------------------------------------------------
 
-\begin{frame}{References and reproducibility}
+\begin{frame}{References}
 
     \small
 
