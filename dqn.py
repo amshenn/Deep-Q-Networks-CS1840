@@ -105,8 +105,10 @@ def train(args):
     logs = {name: csv.writer(f) for name, f in files.items()}
     logs["episodes"].writerow(["step", "return", "length"])
     logs["train"].writerow(["step", "td_loss", "q_values", "epsilon", "sps"])
-    eval_keys = ["return_mean", "return_std", "length_mean", "num_episodes", "q_mean", "mc_mean", "q_bias", "num_states"]
+    eval_keys = ["return_mean", "return_median", "return_std", "length_mean", "num_episodes",
+                 "q_mean", "mc_mean", "q_bias", "num_states"]
     logs["eval"].writerow(["step"] + eval_keys)
+    eval_episode_seeds = list(range(args.eval_seed_start, args.eval_seed_start + args.eval_episodes))
 
     start_time = time.time()
     env.reset()
@@ -157,12 +159,14 @@ def train(args):
 
         # periodic evaluation, including the overestimation-bias measurement
         if (global_step + 1) % args.eval_frequency == 0 or global_step + 1 == args.total_timesteps:
-            res = evaluate(eval_env, action_set, q_network, args.gamma, args.eval_episodes)
+            res = evaluate(eval_env, action_set, q_network, args.gamma, args.eval_episodes,
+                           eps=args.eval_epsilon, episode_seeds=eval_episode_seeds)
             logs["eval"].writerow([global_step + 1] + [res[k] for k in eval_keys])
             for f in files.values():
                 f.flush()
             if not args.quiet:
-                print(f"[{run_dir}] step {global_step + 1}: eval return {res['return_mean']:.2f}, "
+                print(f"[{run_dir}] step {global_step + 1}: eval return mean {res['return_mean']:.2f}, "
+                      f"median {res['return_median']:.2f}, "
                       f"Q bias {res['q_bias']:.3f}, {int((global_step + 1) / (time.time() - start_time))} steps/s",
                       flush=True)
 
@@ -191,7 +195,10 @@ def get_args(argv=None):
     parser.add_argument("--train_frequency", type=int, default=10, help="steps between gradient updates")
     # evaluation
     parser.add_argument("--eval_frequency", type=int, default=20_000, help="steps between evaluations")
-    parser.add_argument("--eval_episodes", type=int, default=10)
+    parser.add_argument("--eval_episodes", type=int, default=20)
+    parser.add_argument("--eval_epsilon", type=float, default=0.0, help="epsilon used during evaluation")
+    parser.add_argument("--eval_seed_start", type=int, default=100_000,
+                        help="first seed in the fixed evaluation episode set")
     # compute
     parser.add_argument("--threads", type=int, default=1, help="CPU threads per run (1 = run many in parallel)")
     return parser.parse_args(argv)

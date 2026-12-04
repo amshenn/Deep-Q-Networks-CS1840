@@ -1,0 +1,23 @@
+hypothesis,setting,metric,comparison,estimate,ci95,ci95_low,ci95_high,expected_direction,n_pairs,n_expected_direction,verdict
+H1_double_reduces_bias,asterix_full,q_bias_mean,Double - DQN,-0.169573,0.097887,-0.267460,-0.071686,negative,5,5,supported
+H1_double_reduces_bias,asterix_full,q_bias_mean,Double+Dueling - Dueling,-0.059693,0.082754,-0.142447,0.023060,negative,5,4,inconclusive
+H1_double_reduces_bias,breakout_full,q_bias_mean,Double - DQN,-0.590288,0.159918,-0.750206,-0.430370,negative,5,5,supported
+H1_double_reduces_bias,breakout_full,q_bias_mean,Double+Dueling - Dueling,-0.495271,0.247864,-0.743134,-0.247407,negative,5,5,supported
+H1_double_reduces_bias,breakout_minimal,q_bias_mean,Double - DQN,-0.412205,0.180246,-0.592451,-0.231959,negative,5,5,supported
+H1_double_reduces_bias,breakout_minimal,q_bias_mean,Double+Dueling - Dueling,-0.441788,0.214480,-0.656268,-0.227307,negative,5,5,supported
+H1_double_reduces_bias,seaquest_full,q_bias_mean,Double - DQN,-0.441833,0.137048,-0.578881,-0.304785,negative,5,5,supported
+H1_double_reduces_bias,seaquest_full,q_bias_mean,Double+Dueling - Dueling,-0.179209,0.113328,-0.292537,-0.065881,negative,5,5,supported
+H2_dueling_improves_auc,asterix_full,auc,Dueling - DQN,-0.485890,0.618248,-1.104138,0.132359,positive,5,0,inconclusive
+H2_dueling_improves_auc,asterix_full,auc,Double+Dueling - Double,-0.462168,0.636694,-1.098861,0.174526,positive,5,1,inconclusive
+H2_dueling_improves_auc,breakout_full,auc,Dueling - DQN,0.349923,0.730783,-0.380860,1.080706,positive,5,4,inconclusive
+H2_dueling_improves_auc,breakout_full,auc,Double+Dueling - Double,0.479512,1.610823,-1.131311,2.090334,positive,5,3,inconclusive
+H2_dueling_improves_auc,breakout_minimal,auc,Dueling - DQN,-0.018052,1.387668,-1.405720,1.369616,positive,5,3,inconclusive
+H2_dueling_improves_auc,breakout_minimal,auc,Double+Dueling - Double,1.036738,2.111324,-1.074586,3.148062,positive,5,4,inconclusive
+H2_dueling_improves_auc,seaquest_full,auc,Dueling - DQN,-0.254255,0.713109,-0.967364,0.458854,positive,5,1,inconclusive
+H2_dueling_improves_auc,seaquest_full,auc,Double+Dueling - Double,-0.477257,0.448480,-0.925738,-0.028777,positive,5,1,contradicted
+H3_dueling_benefits_from_redundancy,breakout_full-minus-minimal,auc_interaction,Dueling - DQN,0.367976,1.168632,-0.800657,1.536608,positive,5,4,inconclusive
+H3_dueling_benefits_from_redundancy,breakout_full-minus-minimal,auc_interaction,Double+Dueling - Double,-0.557226,2.806907,-3.364133,2.249681,positive,5,2,inconclusive
+H4_double_dueling_synergy,asterix_full,auc_interaction,DD - Double - Dueling + DQN,0.023722,0.886841,-0.863119,0.910563,positive,5,1,inconclusive
+H4_double_dueling_synergy,breakout_full,auc_interaction,DD - Double - Dueling + DQN,0.129588,2.036875,-1.907286,2.166463,positive,5,3,inconclusive
+H4_double_dueling_synergy,breakout_minimal,auc_interaction,DD - Double - Dueling + DQN,1.054790,1.540703,-0.485912,2.595493,positive,5,4,inconclusive
+H4_double_dueling_synergy,seaquest_full,auc_interaction,DD - Double - Dueling + DQN,-0.223002,0.875861,-1.098863,0.652859,positive,5,2,inconclusive

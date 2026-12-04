@@ -7,10 +7,16 @@ Comparing vanilla, Double, Dueling, and Double+Dueling DQN on MinAtar: sample ef
 How do two modifications of DQN, the Double DQN target and the Dueling network architecture, affect sample efficiency, value-overestimation bias, training stability, and final performance?
 
 **Hypotheses**
+
 1. Double DQN reduces value overestimation.
 2. Dueling DQN improves sample efficiency.
 3. Dueling helps more when many actions are redundant (full vs. minimal action set).
 4. Double and Dueling are complementary when combined.
+
+## Results
+
+- [V1 results](RESULTS.md) cover the original 80 runs across three games and the Breakout action-set comparison.
+- [V2 results](V2.md) cover the updated evaluation protocol and 40 Breakout runs with ten seeds per variant.
 
 ## Setup
 
@@ -54,10 +60,10 @@ Useful options:
 python run_grid.py --grid main --dry-run                       # list the 60 runs: 4 variants x 3 games x 5 seeds
 python run_grid.py --grid main --workers 8                     # run them (set --workers to the number of cores)
 python run_grid.py --grid actions --workers 8                  # 20 runs: Breakout with the minimal action set
-python run_grid.py --grid pilot --workers 2                    # 6 quick runs to check everything learns
+python run_grid.py --grid pilot --workers 2 --total_timesteps 100000 --results_dir results_smoke
 ```
 
-To split a grid across machines, give each machine a different shard, then commit each machine's `results/` folder:
+To split a grid across machines, give each machine a different shard and combine their output folders afterward.
 
 ```bash
 python run_grid.py --grid main --workers 8 --shard 0/3         # machine A  (B uses 1/3, C uses 2/3)
@@ -73,14 +79,15 @@ tail -f grid.log                                               # watch progress 
 ### Making the figures
 
 ```bash
-python make_figures.py                                         # reads ./results, writes ./figures
+python make_figures.py --results_dir results/v1 --out figures/v1
+python make_figures.py --results_dir results/v2 --out figures/v2
 ```
 
-This produces `learning_curves.png`, `eval_return.png`, `q_bias.png`, `final_return.png`, `auc.png`, `action_ablation.png` (once both Breakout action sets have runs) and `summary.csv`. It only uses finished runs, so it can be re-run while experiments are still going.
+These commands regenerate the figures and supporting tables from the saved runs.
 
 ## Output
 
-Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`, for example `results/breakout_full/double_dueling/seed3/`:
+Each run gets its own folder under the chosen output directory, for example `results/v2/breakout_full/double_dueling/seed3/`.
 
 | File | Contents |
 |---|---|
@@ -97,9 +104,9 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
   - `--double`: the online network picks the next action and the target network scores it, instead of the target network doing both. Taking a max over noisy estimates is biased upward; decoupling selection from evaluation reduces that bias.
   - `--dueling`: the last layer is split into a state value V(s) and advantages A(s, a), with Q = V + A − mean(A). V is updated on every step regardless of which action was taken, which should help when many actions have similar values. It adds only 85 parameters.
 - **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training (100k steps), 1M steps per run, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
-- **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. Episodes that get cut off are excluded so their incomplete returns don't fake overestimation.
+- **Overestimation bias.** The committed v1 results used 10 evaluation episodes with ε = 0.01 every 20k steps. New runs default to 20 greedy episodes using the same fixed evaluation seeds for every variant. At each visited state we compare predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. For an episode cut off at the evaluation limit, the unreliable tail is excluded from the bias calculation.
 - **Action redundancy.** MinAtar exposes 6 actions in every game, but Breakout only needs 3 and Asterix 5; Seaquest uses all 6, so it serves as a control.
-- **Planned grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds).
+- **Completed grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds): 80 runs total.
 - **Metrics.** Learning curves (mean ± 95% CI over seeds), area under the curve (sample efficiency), final return, spread across seeds (stability), and Q-bias over training.
 
 ## Code layout
@@ -113,6 +120,7 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 | `run_grid.py` | runs a grid of experiments in parallel; resumable and splittable across machines |
 | `make_figures.py` | turns finished runs into every figure and `summary.csv` |
 | `plotting.py` | plot helpers: mean over seeds with 95% CI, one line per variant; bar charts |
+| `RESULTS.md` | concise interpretation and recommended presentation figures |
 | `tests/` | sanity checks (`python -m pytest tests`) |
 
 ## Status
@@ -122,7 +130,10 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 - [x] Sanity tests
 - [x] Script to launch the full grid in parallel
 - [x] Script to produce all figures and the summary table
-- [ ] Pilot run, then full experiments
+- [x] V1 pilot and full 80-run experiment grid
+- [x] Paired-seed and supporting statistical analysis
+- [x] V2 fixed-seed greedy evaluation and 40-run Breakout replication
+- [ ] Controlled action-redundancy experiment
 - [ ] Slides
 
 ## Credits and references

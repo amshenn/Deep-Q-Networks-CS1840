@@ -28,6 +28,8 @@ GRIDS = {
     # pilot: every variant on Breakout, plus vanilla DQN on the other two games = 6 runs
     "pilot": dict(games=["breakout"], variants=list(VARIANTS), minimal=False, seeds=[0],
                   extra=[("asterix", "dqn"), ("seaquest", "dqn")]),
+    # Version 2 Breakout replication: 4 variants x 10 seeds, all 6 actions = 40 runs
+    "breakout_v2": dict(games=["breakout"], variants=list(VARIANTS), minimal=False, seeds=range(10)),
 }
 
 
