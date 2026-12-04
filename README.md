@@ -13,18 +13,10 @@ How do two modifications of DQN, the Double DQN target and the Dueling network a
 3. Dueling helps more when many actions are redundant (full vs. minimal action set).
 4. Double and Dueling are complementary when combined.
 
-## What we found
+## Results
 
-We revisited Breakout with ten seeds per variant and a revised evaluation protocol. [V2 results and figures](V2.md)
-
-We completed all 80 planned runs: four algorithms, three games, five seeds, plus the Breakout action-set ablation.
-
-- **Double DQN clearly reduced measured Q-bias.** It lowered bias in 39 of 40 matched-seed comparisons, but the lower bias did not consistently improve return.
-- **Dueling DQN did not consistently learn faster.** It was roughly tied on Breakout and worse late in training on Asterix and Seaquest.
-- **The action-redundancy hypothesis was inconclusive.** Using all six Breakout actions did not reveal a clear Dueling advantage over the minimal three-action set.
-- **Double+Dueling was not consistently the best variant.** It did well on minimal-action Breakout, but underperformed on Asterix and Seaquest.
-
-The performance comparisons use only five seeds, so we treat small differences as suggestive rather than definitive. See [RESULTS.md](RESULTS.md) for the short interpretation and recommended presentation figures.
+- [V1 results](RESULTS.md) cover the original 80 runs across three games and the Breakout action-set comparison.
+- [V2 results](V2.md) cover the updated evaluation protocol and 40 Breakout runs with ten seeds per variant.
 
 ## Setup
 
@@ -68,10 +60,10 @@ Useful options:
 python run_grid.py --grid main --dry-run                       # list the 60 runs: 4 variants x 3 games x 5 seeds
 python run_grid.py --grid main --workers 8                     # run them (set --workers to the number of cores)
 python run_grid.py --grid actions --workers 8                  # 20 runs: Breakout with the minimal action set
-python run_grid.py --grid pilot --workers 2                    # 6 quick runs to check everything learns
+python run_grid.py --grid pilot --workers 2 --total_timesteps 100000 --results_dir results_smoke
 ```
 
-To split a grid across machines, give each machine a different shard, then commit each machine's `results/` folder:
+To split a grid across machines, give each machine a different shard and combine their output folders afterward.
 
 ```bash
 python run_grid.py --grid main --workers 8 --shard 0/3         # machine A  (B uses 1/3, C uses 2/3)
@@ -87,14 +79,15 @@ tail -f grid.log                                               # watch progress 
 ### Making the figures
 
 ```bash
-python make_figures.py                                         # reads ./results, writes ./figures
+python make_figures.py --results_dir results/v1 --out figures/v1
+python make_figures.py --results_dir results/v2 --out figures/v2
 ```
 
-This reproduces the main figures and the supporting analysis under `figures/`. For a short presentation, start with `learning_curves.png`, `paired_q_bias.png`, and `action_ablation.png`. The other plots and CSVs are supporting diagnostics. See [RESULTS.md](RESULTS.md) for captions and a guide to what is worth presenting.
+These commands regenerate the figures and supporting tables from the saved runs.
 
 ## Output
 
-Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`, for example `results/breakout_full/double_dueling/seed3/`:
+Each run gets its own folder under the chosen output directory, for example `results/v2/breakout_full/double_dueling/seed3/`.
 
 | File | Contents |
 |---|---|
@@ -137,8 +130,10 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
 - [x] Sanity tests
 - [x] Script to launch the full grid in parallel
 - [x] Script to produce all figures and the summary table
-- [x] Pilot and full 80-run experiment grid
+- [x] V1 pilot and full 80-run experiment grid
 - [x] Paired-seed and supporting statistical analysis
+- [x] V2 fixed-seed greedy evaluation and 40-run Breakout replication
+- [ ] Controlled action-redundancy experiment
 - [ ] Slides
 
 ## Credits and references

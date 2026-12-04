@@ -42,19 +42,19 @@ This ablation also changes exploration and the size of the output layer, not jus
 
 ### 1. Overall learning behavior
 
-![Training learning curves](figures/learning_curves.png)
+![Training learning curves](figures/v1/learning_curves.png)
 
 **Caption:** Mean training return across five seeds. Breakout is similar across variants; the main Dueling shortfall appears late on Asterix and Seaquest. Shading shows a 95% confidence interval across seeds.
 
 ### 2. The clearest positive result
 
-![Paired Q-bias effects](figures/paired_q_bias.png)
+![Paired Q-bias effects](figures/v1/paired_q_bias.png)
 
 **Caption:** Each dot compares two runs with the same seed. Negative values mean that adding Double reduced measured Q-bias. This is the most consistent result in the project.
 
 ### 3. The action-redundancy test
 
-![Breakout action-set ablation](figures/action_ablation.png)
+![Breakout action-set ablation](figures/v1/action_ablation.png)
 
 **Caption:** Sample efficiency on Breakout using all six actions or the minimal three. The expected extra benefit for Dueling with redundant actions is not clearly visible.
 
