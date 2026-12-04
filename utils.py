@@ -32,6 +32,8 @@ def get_base_parser(description: str):
     # action-space ablation
     parser.add_argument("--minimal_actions", action="store_true",
                         help="use the game's minimal action set instead of all 6 actions")
+    parser.add_argument("--alias_actions", type=int, choices=[3, 6, 12],
+                        help="Breakout: evenly duplicate its 3 minimal actions to this many outputs")
 
     # where runs are saved
     parser.add_argument("--results_dir", default="./results", help="directory containing all runs")
@@ -54,7 +56,7 @@ def variant_name(args) -> str:
 
 def get_run_dir(args) -> str:
     """results/<game>_<full|minimal>/<variant>/seed<k>  e.g. results/breakout_full/double_dueling/seed3"""
-    actions = "minimal" if args.minimal_actions else "full"
+    actions = f"aliases{args.alias_actions}" if args.alias_actions else ("minimal" if args.minimal_actions else "full")
     return os.path.join(args.results_dir, f"{args.env}_{actions}", variant_name(args), f"seed{args.seed}")
 
 
@@ -95,8 +97,14 @@ def linear_schedule(start_e: float, end_e: float, duration: int, t: int) -> floa
 # ---------------------------------------------------------------- environment
 def make_env(args):
     """Returns (env, action_set). The agent picks an index into action_set; env.act takes action_set[index]."""
+    if args.alias_actions and (args.env != "breakout" or args.minimal_actions):
+        raise ValueError("--alias_actions requires Breakout without --minimal_actions")
     env = Environment(args.env)  # MinAtar defaults: sticky actions p=0.1, difficulty ramping on
-    action_set = env.minimal_action_set() if args.minimal_actions else list(range(env.num_actions()))
+    if args.alias_actions:
+        base_actions = env.minimal_action_set()
+        action_set = [action for action in base_actions for _ in range(args.alias_actions // len(base_actions))]
+    else:
+        action_set = env.minimal_action_set() if args.minimal_actions else list(range(env.num_actions()))
     return env, action_set
 
 

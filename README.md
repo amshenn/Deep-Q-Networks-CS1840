@@ -16,7 +16,7 @@ How do two modifications of DQN, the Double DQN target and the Dueling network a
 ## Results
 
 - [V1 results](RESULTS.md) cover the original 80 runs across three games and the Breakout action-set comparison.
-- [V2 results](V2.md) cover the updated evaluation protocol and 40 Breakout runs with ten seeds per variant.
+- [V2 results and slide handoff](V2.md) cover the updated evaluation protocol, Breakout replication, Asterix comparison, and balanced-action alias experiment.
 
 ## Setup
 
@@ -133,7 +133,7 @@ Each run gets its own folder under the chosen output directory, for example `res
 - [x] V1 pilot and full 80-run experiment grid
 - [x] Paired-seed and supporting statistical analysis
 - [x] V2 fixed-seed greedy evaluation and 40-run Breakout replication
-- [ ] Controlled action-redundancy experiment
+- [x] Controlled 3-versus-12-action redundancy comparison (40 runs)
 - [ ] Slides
 
 ## Credits and references
