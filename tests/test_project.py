@@ -5,6 +5,7 @@ correctly, not that the experiments are right.
 """
 import itertools
 import os
+import random
 
 import numpy as np
 import torch
@@ -33,12 +34,34 @@ def test_evaluate_is_reproducible():
     channels, n_actions = get_dims(args)
     torch.manual_seed(0)
     q_net = nn.Sequential(nn.Flatten(), nn.Linear(channels * 100, n_actions))
-    results = []
-    for _ in range(2):
-        set_seed(1, env)
-        results.append(evaluate(env, action_set, q_net, gamma=0.99, num_trajectories=3))
+    seeds = [100, 101, 102]
+    results = [evaluate(env, action_set, q_net, gamma=0.99, num_trajectories=3,
+                        eps=0.0, episode_seeds=seeds) for _ in range(2)]
     assert results[0] == results[1]
     assert results[0]["num_episodes"] == 3
+    assert "return_median" in results[0]
+
+
+def test_greedy_evaluation_does_not_advance_python_rng():
+    args = parse("--env", "breakout")
+    env, action_set = make_env(args)
+    channels, n_actions = get_dims(args)
+    q_net = nn.Sequential(nn.Flatten(), nn.Linear(channels * 100, n_actions))
+
+    random.seed(123)
+    expected_next = random.random()
+    random.seed(123)
+    evaluate(env, action_set, q_net, gamma=0.99, num_trajectories=1,
+             eps=0.0, episode_seeds=[100])
+    assert random.random() == expected_next
+
+
+def test_v2_evaluation_defaults():
+    from dqn import get_args
+    args = get_args(["--env", "breakout"])
+    assert args.eval_episodes == 20
+    assert args.eval_epsilon == 0.0
+    assert args.eval_seed_start == 100_000
 
 
 def test_cut_off_episodes_are_excluded():
@@ -216,5 +239,6 @@ def test_grid_sizes():
     from run_grid import build_runs
     assert len(build_runs("main", "r", [])) == 60
     assert len(build_runs("actions", "r", [])) == 20
+    assert len(build_runs("breakout_v2", "r", [])) == 40
     dirs = [d for d, _ in build_runs("main", "r", []) + build_runs("actions", "r", [])]
     assert len(set(dirs)) == 80  # no two runs share a folder

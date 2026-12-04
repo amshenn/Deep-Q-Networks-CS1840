@@ -15,6 +15,8 @@ How do two modifications of DQN, the Double DQN target and the Dueling network a
 
 ## What we found
 
+We revisited Breakout with ten seeds per variant and a revised evaluation protocol. [V2 results and figures](V2.md)
+
 We completed all 80 planned runs: four algorithms, three games, five seeds, plus the Breakout action-set ablation.
 
 - **Double DQN clearly reduced measured Q-bias.** It lowered bias in 39 of 40 matched-seed comparisons, but the lower bias did not consistently improve return.
@@ -109,7 +111,7 @@ Each run gets its own folder, `results/<game>_<full|minimal>/<variant>/seed<N>/`
   - `--double`: the online network picks the next action and the target network scores it, instead of the target network doing both. Taking a max over noisy estimates is biased upward; decoupling selection from evaluation reduces that bias.
   - `--dueling`: the last layer is split into a state value V(s) and advantages A(s, a), with Q = V + A − mean(A). V is updated on every step regardless of which action was taken, which should help when many actions have similar values. It adds only 85 parameters.
 - **Network and hyperparameters** (from the CS1840 DQN pset's MinAtar settings): flatten → 120 → 84 → output, Adam (lr 2.5e-4), MSE loss, batch 128, replay memory 100k, γ = 0.99, ε from 1.0 to 0.01 over the first 10% of training (100k steps), 1M steps per run, learning starts after 5k steps, one update every 10 steps, target network copied every 1k steps. MinAtar defaults: sticky actions p = 0.1, difficulty ramping on.
-- **Overestimation bias.** Every 20k steps, 10 evaluation episodes (ε = 0.01). At each visited state we compare the predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. For an episode cut off at the evaluation limit, the unreliable tail is excluded from the bias calculation.
+- **Overestimation bias.** The committed v1 results used 10 evaluation episodes with ε = 0.01 every 20k steps. New runs default to 20 greedy episodes using the same fixed evaluation seeds for every variant. At each visited state we compare predicted Q(s, a) with the discounted return that actually followed: bias = mean(Q − G), positive = overestimation. For an episode cut off at the evaluation limit, the unreliable tail is excluded from the bias calculation.
 - **Action redundancy.** MinAtar exposes 6 actions in every game, but Breakout only needs 3 and Asterix 5; Seaquest uses all 6, so it serves as a control.
 - **Completed grid.** 4 variants × 3 games × 5 seeds, plus Breakout with the minimal action set (4 variants × 5 seeds): 80 runs total.
 - **Metrics.** Learning curves (mean ± 95% CI over seeds), area under the curve (sample efficiency), final return, spread across seeds (stability), and Q-bias over training.

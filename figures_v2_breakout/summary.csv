@@ -1,0 +1,5 @@
+setting,variant,n_seeds,steps,auc_mean,auc_ci95,final_return_mean,final_return_ci95,final_eval_return_mean,final_eval_return_ci95,q_bias_final_mean,q_bias_final_ci95,q_bias_mean_mean,q_bias_mean_ci95,final_return_std
+breakout_full,dqn,10,1000000,10.0495,0.5049,15.7492,0.6868,17.9850,1.9259,1.4885,0.3092,0.9224,0.0744,0.9601
+breakout_full,double,10,1000000,9.9638,0.8087,15.7403,1.6708,20.1750,1.8040,0.3719,0.4333,0.4613,0.1050,2.3357
+breakout_full,dueling,10,1000000,10.4533,0.5298,15.6015,0.7413,18.3700,2.2506,0.8326,0.3326,0.8996,0.0997,1.0363
+breakout_full,double_dueling,10,1000000,10.3521,0.9235,15.5575,1.7030,18.5050,1.9478,0.5622,0.3375,0.3828,0.1069,2.3806
