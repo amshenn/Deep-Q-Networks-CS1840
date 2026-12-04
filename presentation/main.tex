@@ -1,0 +1,181 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usepackage{amsmath,booktabs,graphicx}
+\definecolor{ink}{HTML}{203348}
+\definecolor{accent}{HTML}{126AAB}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{block title}{fg=white,bg=accent}
+\setbeamercolor{block body}{fg=ink,bg=accent!7}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hspace{5mm}\color{ink!70}\scriptsize CS 1840 \hfill\insertframenumber\hspace{5mm}\vspace{3mm}}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\newcommand{\takeaway}[1]{\vspace{1mm}\begin{block}{Takeaway}#1\end{block}}
+\title{Beyond Vanilla DQN}
+\subtitle{When do Double and Dueling DQN improve learning?}
+\author{Michel Arab, Max Peng, Nathaniel Amshen} % Replace with group members' names
+\date{December 4, 2026}
+\begin{document}
+\begin{frame}[plain]
+\vspace{8mm}
+{\color{accent}\large CS 1840 MINI PROJECT}\par\vspace{8mm}
+{\Huge\bfseries Beyond Vanilla DQN}\par\vspace{3mm}
+{\Large When do Double and Dueling DQN improve learning?}\par\vspace{7mm}
+\rule{.95\linewidth}{.5pt}\par\vspace{3mm}
+{Michel Arab, Max Peng, Nathaniel Amshen}\par\vspace{5mm}
+December 4, 2026
+\end{frame}
+\begin{frame}{Primary Focus}
+\textbf{Research question:} How do changes to the TD target and network architecture affect sample efficiency, value estimation and reliability across MinAtar games?
+\vspace{3mm}
+\begin{columns}[T]
+\column{.49\textwidth}
+\begin{block}{Double DQN}
+H1: Reduces optimistic value predictions by separating action selection from evaluation.
+\end{block}
+\column{.49\textwidth}
+\begin{block}{Dueling DQN}
+H2: Improves sample efficiency by sharing state-value information across actions.
+\end{block}
+\end{columns}
+\vspace{3mm}
+\textbf{H3:} Dueling helps more when actions are redundant.\par\medskip
+\textbf{H4:} Combining the modifications yields a positive interaction on sample efficiency.
+\end{frame}
+\begin{frame}{Double changes the target; Dueling changes the head}
+\small
+For nonterminal transitions, the TD targets are
+\begin{align*}
+ y_{\mathrm{DQN}} &= r+\gamma\max_{a'}Q_{\theta^-}(s',a'),\\
+ y_{\mathrm{Double}} &=r+\gamma Q_{\theta^-}(s',\arg\max_{a'}Q_\theta(s',a')).
+\end{align*}
+Taking a maximum over noisy estimates can introduce upward bias:
+$\mathbb E[\max_a\widehat Q_a]\geq\max_a\mathbb E[\widehat Q_a]$.
+\vspace{2mm}
+\begin{columns}[T]
+\column{.48\textwidth}
+\textbf{Standard head}\par\medskip
+$h(s)\in\mathbb R^{84}\ \longrightarrow\ Q(s,\cdot)$
+\column{.49\textwidth}
+\textbf{Dueling head}\par\medskip
+$h(s)\ \longrightarrow\ (V(s),A(s,\cdot))$\\[1mm]
+$Q(s,a)=V(s)+A(s,a)-\overline A(s)$
+\end{columns}
+\vspace{3mm}
+Both use the same flattened-grid MLP trunk (120, 84 hidden units), replay buffer, and target network. Only the indicated flags change within each setting.
+\end{frame}
+\begin{frame}{Controlled comparisons on three MinAtar games}
+\small
+\begin{columns}[T]
+\column{.51\textwidth}
+\textbf{Factorial design}\par\medskip
+\begin{tabular}{lcc}\toprule
+ & Standard & Dueling\\\midrule
+Standard target & DQN & Dueling\\
+Double target & Double & Both\\\bottomrule
+\end{tabular}\par\medskip
+\textbf{Games:} Breakout (3 or 6 actions), Asterix (6), Seaquest (6).\par\medskip
+\textbf{Controls:} 1M steps, Adam $2.5\times10^{-4}$, $\gamma=.99$, batch 128, replay 100k; identical schedules within a round.
+\column{.46\textwidth}
+\textbf{Round 1: 80 runs}\par
+4 variants $\times$ 4 settings $\times$ 5 seeds.\par\medskip
+10 evaluation episodes every 20k steps; $\epsilon=.01$.\par\bigskip
+\textbf{Round 2: 40 runs}\par
+4 variants $\times$ full Breakout $\times$ 10 seeds.\par\medskip
+20 fixed evaluation seeds per checkpoint; greedy evaluation ($\epsilon=0$).
+\end{columns}
+\vspace{3mm}
+\textit{Rounds analyzed separately because the evaluation protocol changed.}
+\end{frame}
+\begin{frame}{How we measure learning and prediction error}
+\textbf{Sample efficiency:} mean evaluation return integrated over the training budget (20k--1M steps), divided by the interval length.\par\medskip
+\textbf{Final performance / reliability:} late evaluation return and dispersion across training seeds.\par\medskip
+\textbf{Monte Carlo prediction gap:}
+\[
+G_t=\sum_{k=t}^{T-1}\gamma^{k-t}r_k,\qquad
+B=\frac{1}{N}\sum_{t}(Q_\theta(s_t,a_t)-G_t).
+\]
+Positive $B$ indicates optimistic predictions relative to realized evaluation returns. Average checkpoint gaps within each run, then compare matched seeds.
+\takeaway{This is a signed calibration diagnostic under the evaluation policy, not exact bias relative to the unknown $Q^*$.}
+\end{frame}
+\begin{frame}{H1: Double reliably reduces the prediction gap}
+\centering
+\includegraphics[width=.96\linewidth,height=.55\textheight,keepaspectratio]{figures/bias.pdf}\par
+\small Round 1: each dot is one matched-seed contrast; horizontal marks are means.\par
+\takeaway{39 of 40 paired contrasts are negative. The effect holds for both network heads and across the tested games.}
+\end{frame}
+\begin{frame}{H2: Learning performance depends on the game}
+\centering
+\includegraphics[width=\linewidth,height=.59\textheight,keepaspectratio]{figures/learning.pdf}\par
+\small Round 1: mean evaluation return $\pm$ one standard error across five seeds.\par
+\takeaway{Breakout variants are close; Dueling configurations have lower observed Asterix returns. Seaquest is variable and still learning late. No universal winner.}
+\end{frame}
+\begin{frame}{Replication: more seeds, stricter evaluation}
+\centering
+\includegraphics[width=.95\linewidth,height=.56\textheight,keepaspectratio]{figures/replication.pdf}\par
+\small Round 2: full-action Breakout, ten seeds per variant. Dots are seed summaries; bars are means.\par
+\takeaway{Double lowers the mean gap from 0.92 to 0.46 (standard) and 0.90 to 0.38 (dueling); all 20 paired effects are negative. Evaluation AUCs remain close.}
+\end{frame}
+\begin{frame}{H3 and H4: What remains uncertain?}
+\small
+\textbf{Redundant actions (H3).} Native Breakout full vs. minimal did not isolate redundancy: uniform exploration over six outputs selects no-op equivalents with probability $4/6$, versus $1/3$ over three.
+\begin{center}
+\begin{tabular}{lccc}\toprule
+ & Left & Right & No-op\\\midrule
+Minimal & 1 & 1 & 1\\
+Native full & 1 & 1 & 4\\
+Balanced aliases (proposed) & 4 & 4 & 4\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Combination (H4).} A positive interaction would mean
+\[ I=\mathrm{AUC}_{\mathrm{Both}}-\mathrm{AUC}_{\mathrm{Double}}-\mathrm{AUC}_{\mathrm{Dueling}}+\mathrm{AUC}_{\mathrm{DQN}}>0.\]
+Current evidence does not establish a consistent positive interaction.
+\end{frame}
+\begin{frame}{Conclusion: better estimates do not guarantee better policies}
+\begin{block}{Supported}
+Double consistently reduces the measured positive prediction gap, including in a separate ten-seed Breakout experiment.
+\end{block}
+\begin{block}{Not established}
+Dueling's general sample-efficiency benefit, a redundancy-dependent advantage, and positive Double--Dueling interaction.
+\end{block}
+\textbf{Limitations:} finite training budget, small seed counts in round 1, compact linear Dueling heads, imperfect value-calibration reference.\par\medskip
+\textbf{Next test:} evenly duplicate primitive actions; compare DQN and Dueling under a fixed evaluation and exploration protocol.
+\end{frame}
+\appendix
+\begin{frame}{Backup: implementation and hyperparameters}
+\small
+\begin{tabular}{ll}\toprule
+Observation & $10\times10\times C$ binary grid, flattened\\
+Network & Linear 120, ReLU, Linear 84, ReLU\\
+Loss & MSE between sampled TD target and online Q\\
+Replay & 100,000 transitions; batch 128\\
+Optimization & Adam, learning rate $2.5\times10^{-4}$\\
+Discount & 0.99\\
+Exploration & $1\to0.01$ over first 100k steps\\
+Learning starts & 5,000 steps\\
+Update frequency & Every 10 steps\\
+Target copy frequency & Every 1,000 steps (hard update)\\
+Environment & Sticky actions $p=.1$, difficulty ramping\\\bottomrule
+\end{tabular}\par\medskip
+Target is zero-bootstrapped at terminal transitions; gradients do not propagate through targets.
+\end{frame}
+\begin{frame}{Backup: why the compact Dueling head matters}
+If $h(s)$ is the shared representation and both heads are linear,
+\begin{align*}
+V(s)&=w_V^\top h(s)+b_V,\\
+A(s,a)&=w_a^\top h(s)+b_a,\\
+Q(s,a)&=(w_V+w_a-\bar w)^\top h(s)+(b_V+b_a-\bar b).
+\end{align*}
+The compact head has the same affine output function class as the standard head, but a different parameterization and gradient sharing.
+\takeaway{Our results test this implementation, not all possible Dueling architectures. Separate nonlinear streams are a useful robustness check.}
+\end{frame}
+\begin{frame}{References}
+\small
+Mnih et al. (2015), \textit{Human-level control through deep reinforcement learning}.\par\medskip
+van Hasselt, Guez and Silver (2016), \textit{Deep Reinforcement Learning with Double Q-learning}.\par\medskip
+Wang et al. (2016), \textit{Dueling Network Architectures for Deep Reinforcement Learning}.\par\medskip
+Young and Tian (2019), \textit{MinAtar: An Atari-Inspired Testbed for Thorough and Reproducible Reinforcement Learning Experiments}.\par\medskip
+Implementations adapted from the CleanRL repository.
+\end{frame}
+\end{document}
