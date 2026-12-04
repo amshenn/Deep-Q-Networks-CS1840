@@ -30,6 +30,8 @@ GRIDS = {
                   extra=[("asterix", "dqn"), ("seaquest", "dqn")]),
     # Version 2 Breakout replication: 4 variants x 10 seeds, all 6 actions = 40 runs
     "breakout_v2": dict(games=["breakout"], variants=list(VARIANTS), minimal=False, seeds=range(10)),
+    # Focused v2 Asterix comparison against the matching Breakout seeds
+    "asterix_v2": dict(games=["asterix"], variants=["dqn", "dueling"], minimal=False, seeds=range(10)),
 }
 
 
